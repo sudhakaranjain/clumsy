@@ -1,0 +1,33 @@
+"""Shared pytest fixtures."""
+
+import os
+
+os.environ.setdefault("MUJOCO_GL", "egl")
+
+import mujoco  # noqa: E402
+import pytest  # noqa: E402
+
+from clumsy.config import ClumsyConfig  # noqa: E402
+from clumsy.sim import PandaRobot, Scene, SceneBuilder  # noqa: E402
+
+
+@pytest.fixture(scope="session")
+def config() -> ClumsyConfig:
+    return ClumsyConfig()
+
+
+@pytest.fixture(scope="session")
+def scene(config: ClumsyConfig) -> Scene:
+    return SceneBuilder(config.scene, config.sim).build()
+
+
+@pytest.fixture
+def data(scene: Scene) -> mujoco.MjData:
+    return mujoco.MjData(scene.model)
+
+
+@pytest.fixture
+def robot(scene: Scene, data: mujoco.MjData) -> PandaRobot:
+    robot = PandaRobot(scene.model, data)
+    robot.reset_home()
+    return robot

@@ -1,0 +1,72 @@
+import mujoco
+import numpy as np
+import pytest
+
+from clumsy.sim import PandaRobot, Scene
+
+
+def _step(scene: Scene, data: mujoco.MjData, seconds: float) -> None:
+    for _ in range(round(seconds / scene.model.opt.timestep)):
+        mujoco.mj_step(scene.model, data)
+
+
+def test_reset_home_sets_pose(robot: PandaRobot) -> None:
+    np.testing.assert_allclose(robot.arm_qpos, PandaRobot.HOME_ARM_QPOS)
+    assert robot.gripper_width == pytest.approx(PandaRobot.GRIPPER_MAX_WIDTH)
+
+
+def test_home_pose_is_stable(scene: Scene, data: mujoco.MjData, robot: PandaRobot) -> None:
+    tcp_start = robot.tcp_pos
+    _step(scene, data, 1.0)
+    assert np.abs(robot.arm_qpos - PandaRobot.HOME_ARM_QPOS).max() < 0.02
+    assert np.linalg.norm(robot.tcp_pos - tcp_start) < 0.01
+
+
+def test_tcp_is_above_table(scene: Scene, robot: PandaRobot) -> None:
+    assert robot.tcp_pos[2] > scene.table_top_z + 0.2
+
+
+def test_gripper_closes_and_opens(scene: Scene, data: mujoco.MjData, robot: PandaRobot) -> None:
+    robot.set_gripper(0.0)
+    _step(scene, data, 1.0)
+    assert robot.gripper_width < 0.005
+    robot.set_gripper(1.0)
+    _step(scene, data, 1.0)
+    assert robot.gripper_width > 0.075
+
+
+def test_arm_tracks_joint_targets(scene: Scene, data: mujoco.MjData, robot: PandaRobot) -> None:
+    target = PandaRobot.HOME_ARM_QPOS + np.array([0.3, -0.2, 0.1, 0.2, 0.0, -0.2, 0.3])
+    robot.set_arm_targets(target)
+    _step(scene, data, 2.0)
+    assert np.abs(robot.arm_qpos - target).max() < 0.03
+
+
+def test_set_arm_targets_clips_to_limits(data: mujoco.MjData, robot: PandaRobot) -> None:
+    robot.set_arm_targets(np.full(7, 100.0))
+    ctrl = data.ctrl[:7]
+    np.testing.assert_allclose(ctrl, robot.arm_joint_limits[:, 1])
+
+
+def test_set_arm_targets_rejects_wrong_shape(robot: PandaRobot) -> None:
+    with pytest.raises(ValueError):
+        robot.set_arm_targets(np.zeros(6))
+
+
+def test_tcp_quat_is_unit(robot: PandaRobot) -> None:
+    assert np.linalg.norm(robot.tcp_quat) == pytest.approx(1.0)
+
+
+def test_jacobian_matches_finite_difference(
+    scene: Scene, data: mujoco.MjData, robot: PandaRobot
+) -> None:
+    jacp, _ = robot.tcp_jacobian()
+    assert jacp.shape == (3, 7)
+    eps = 1e-6
+    qpos0 = data.qpos.copy()
+    tcp0 = robot.tcp_pos
+    for j, dof in enumerate(robot.arm_dof_indices):
+        data.qpos[:] = qpos0
+        data.qpos[scene.model.jnt_qposadr[scene.model.dof_jntid[dof]]] += eps
+        mujoco.mj_forward(scene.model, data)
+        np.testing.assert_allclose((robot.tcp_pos - tcp0) / eps, jacp[:, j], atol=1e-4)

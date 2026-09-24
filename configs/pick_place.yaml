@@ -1,0 +1,10 @@
+sim:
+  timestep: 0.002
+  control_hz: 20.0
+
+scene:
+  table_height: 0.4
+  num_objects: 3
+  cameras:
+    - {name: front, width: 256, height: 256, fovy: 60.0}
+    - {name: wrist, width: 256, height: 256, fovy: 75.0}
