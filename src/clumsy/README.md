@@ -1,0 +1,49 @@
+# `clumsy` package: code map
+
+Module docstrings hold the details. This page shows how the pieces fit together.
+
+```
+load_config(yaml) ─► ClumsyConfig ─► SceneBuilder.build() ─► Scene (MjModel + names)
+                                                              │
+                         ClumsyEnv ── owns ──► MjData, PandaRobot, Task, renderers
+                         reset(seed) ─► robot.reset_home() ─► task.reset(model, data, np_random)
+                         step(action) ─► robot.set_* ─► mj_step × n_substeps ─► task.is_success()
+```
+
+## Packages
+
+**`config.py`**: frozen dataclasses for all settings (`SimConfig`, `SceneConfig`, `CameraConfig`,
+`TaskConfig`, `NamedColor`, bundled in `ClumsyConfig`) and `load_config()` for YAML. Missing keys
+fall back to defaults; unknown keys raise `TypeError`.
+
+**`sim/`**: the physical world.
+- `SceneBuilder` composes the workcell with `mujoco.MjSpec`: table, Panda (prefixed `panda/`),
+  cubes with free joints, an open-top container, cameras and lighting.
+- `Scene` holds the compiled model and its element names. Use `object_body_name(i)`,
+  `object_geom_name(i)` and `object_joint_name(i)` instead of hard-coding names.
+- `PandaRobot` reads arm state (joint angles, gripper width, TCP pose, Jacobian) and writes
+  actuator targets.
+
+**`tasks/`**: what an episode asks for.
+- `Task` (ABC) randomises the scene, returns the instruction and judges success.
+- `PickPlaceTask`: "put the {color} cube in the box". It assigns distinct colours, samples a
+  non-overlapping layout (moving the container) and picks the target.
+
+**`envs/`**: the Gymnasium interface.
+- `ClumsyEnv` defines the action and observation spaces, steps physics at the control rate and
+  renders the cameras.
+
+## Conventions
+
+- **Units and frame:** metres, radians, seconds. World origin on the floor below the robot base;
+  +x forward, +z up. Quaternions are `(w, x, y, z)`.
+- **Action:** `[7 joint targets, gripper ∈ [0, 1]]`.
+  **Observation:** `{"images": {camera: HxWx3 uint8}, "state": 7 joint angles + gripper width}`.
+  **Instruction:** in `info`.
+- **Randomness:** every random draw comes from a seeded `np.random.Generator`. In the env that is
+  `self.np_random` (seeded by `reset(seed=...)`), passed down to `task.reset`. Never use
+  `np.random.*` globals.
+- **Model mutation:** tasks may change the `MjModel` (object colours, container position), so each
+  `ClumsyEnv` builds its own scene. Don't share a `Scene` between environments.
+- **Physics vs control rate:** 500 Hz physics (`sim.timestep`), 20 Hz actions (`sim.control_hz`);
+  `SimConfig.n_substeps` connects the two.

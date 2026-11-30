@@ -2,7 +2,14 @@ from pathlib import Path
 
 import pytest
 
-from clumsy.config import CameraConfig, SceneConfig, SimConfig, load_config
+from clumsy.config import (
+    CameraConfig,
+    NamedColor,
+    SceneConfig,
+    SimConfig,
+    TaskConfig,
+    load_config,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,5 +38,27 @@ def test_missing_keys_fall_back_to_defaults(tmp_path: Path) -> None:
 def test_unknown_key_raises(tmp_path: Path) -> None:
     path = tmp_path / "cfg.yaml"
     path.write_text("sim:\n  not_a_field: 1\n")
+    with pytest.raises(TypeError):
+        load_config(path)
+
+
+def test_task_section_loads() -> None:
+    cfg = load_config(REPO_ROOT / "configs" / "pick_place.yaml")
+    assert all(isinstance(c, NamedColor) for c in cfg.task.colors)
+    assert [c.name for c in cfg.task.colors] == ["red", "green", "blue", "yellow"]
+    assert cfg.task.colors[0].rgba == (0.85, 0.12, 0.12, 1.0)
+    assert cfg.task.object_spawn_x == (0.35, 0.65)
+    assert all("{color}" in t for t in cfg.task.instruction_templates)
+
+
+def test_task_defaults_when_section_missing(tmp_path: Path) -> None:
+    path = tmp_path / "cfg.yaml"
+    path.write_text("sim:\n  control_hz: 10.0\n")
+    assert load_config(path).task == TaskConfig()
+
+
+def test_unknown_task_key_raises(tmp_path: Path) -> None:
+    path = tmp_path / "cfg.yaml"
+    path.write_text("task:\n  not_a_field: 1\n")
     with pytest.raises(TypeError):
         load_config(path)

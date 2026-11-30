@@ -49,3 +49,8 @@ def test_look_at_quat_points_camera_at_target() -> None:
     viewing_dir = -rot.reshape(3, 3)[:, 2]
     expected = (target - pos) / np.linalg.norm(target - pos)
     np.testing.assert_allclose(viewing_dir, expected, atol=1e-9)
+
+
+def test_lighting_has_no_specular_glare(scene: Scene) -> None:
+    np.testing.assert_array_equal(scene.model.vis.headlight.specular, 0.0)
+    assert np.all(scene.model.light_specular <= 0.1)

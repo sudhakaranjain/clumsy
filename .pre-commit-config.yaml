@@ -21,4 +21,5 @@ repos:
         additional_dependencies:
           - numpy>=1.26
           - mujoco>=3.2
+          - gymnasium>=1.0
           - types-PyYAML

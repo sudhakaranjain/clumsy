@@ -36,6 +36,28 @@ def object_body_name(index: int) -> str:
     return f"object_{index}"
 
 
+def object_geom_name(index: int) -> str:
+    """
+    Return the collision geom name of the ``index``-th graspable object.
+
+    :param index: Zero-based object index.
+
+    :returns: The geom name, e.g. ``"object_0_geom"``.
+    """
+    return f"{object_body_name(index)}_geom"
+
+
+def object_joint_name(index: int) -> str:
+    """
+    Return the free-joint name of the ``index``-th graspable object.
+
+    :param index: Zero-based object index.
+
+    :returns: The joint name, e.g. ``"object_0_joint"``.
+    """
+    return f"{object_body_name(index)}_joint"
+
+
 def look_at_quat(
     pos: tuple[float, float, float] | NDArray[np.float64],
     target: tuple[float, float, float] | NDArray[np.float64],
@@ -143,6 +165,7 @@ class SceneBuilder:
         object_names = self._add_objects(spec)
         self._add_container(spec)
         self._add_front_camera(spec)
+        self._configure_lighting(spec)
         model = spec.compile()
         return Scene(model=model, config=self.cfg, object_names=object_names)
 
@@ -160,6 +183,23 @@ class SceneBuilder:
         max_h = max(c.height for c in self.cfg.cameras)
         spec.visual.global_.offwidth = max(640, max_w)
         spec.visual.global_.offheight = max(480, max_h)
+
+    def _configure_lighting(self, spec: mujoco.MjSpec) -> None:
+        """
+        Soften all lights and remove specular highlights.
+
+        With MuJoCo's defaults the wrist camera, which looks down along the headlight,
+        sees the table washed out by a bright specular glare.
+
+        :param spec: Spec being built, after all lights have been added.
+        """
+        head = spec.visual.headlight
+        head.ambient = [0.3, 0.3, 0.3]
+        head.diffuse = [0.3, 0.3, 0.3]
+        head.specular = [0.0, 0.0, 0.0]
+        for light in spec.lights:
+            light.diffuse = [0.6, 0.6, 0.6]
+            light.specular = [0.1, 0.1, 0.1]
 
     def _add_environment(self, spec: mujoco.MjSpec) -> None:
         """
@@ -227,9 +267,9 @@ class SceneBuilder:
             body = spec.worldbody.add_body(
                 name=name, pos=[0.5, -0.2 + 0.1 * i, self.cfg.table_height + s]
             )
-            body.add_freejoint(name=f"{name}_joint")
+            body.add_freejoint(name=object_joint_name(i))
             body.add_geom(
-                name=f"{name}_geom",
+                name=object_geom_name(i),
                 type=mujoco.mjtGeom.mjGEOM_BOX,
                 size=[s, s, s],
                 mass=self.cfg.object_mass,
@@ -250,7 +290,8 @@ class SceneBuilder:
         t = self.cfg.container_wall_thickness
         wh = self.cfg.container_wall_height
         body = spec.worldbody.add_body(name=CONTAINER_BODY, pos=[0.5, 0.25, self.cfg.table_height])
-        rgba = [0.2, 0.3, 0.8, 1.0]
+        # Neutral so it is never confused with a coloured object.
+        rgba = [0.85, 0.85, 0.85, 1.0]
         box = mujoco.mjtGeom.mjGEOM_BOX
         body.add_geom(
             name="container_floor",

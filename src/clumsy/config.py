@@ -89,16 +89,74 @@ class SimConfig:
 
 
 @dataclass(frozen=True)
+class NamedColor:
+    """
+    A colour that can be referred to by name in language instructions.
+
+    :ivar name: Colour word used in instructions, e.g. ``"red"``.
+    :ivar rgba: Red, green, blue and alpha components in ``[0, 1]``.
+    """
+
+    name: str
+    rgba: tuple[float, float, float, float]
+
+
+@dataclass(frozen=True)
+class TaskConfig:
+    """
+    Episode randomisation and success criteria of the pick-and-place task.
+
+    Spawn ranges are ``(min, max)`` world coordinates in metres.
+
+    :ivar colors: Palette the object colours are drawn from (without replacement).
+    :ivar object_spawn_x: Range of object centre x positions.
+    :ivar object_spawn_y: Range of object centre y positions.
+    :ivar container_spawn_x: Range of container centre x positions.
+    :ivar container_spawn_y: Range of container centre y positions.
+    :ivar min_object_separation: Minimum distance between object centres.
+    :ivar container_clearance: Minimum gap between an object and the container's outer walls.
+    :ivar max_yaw: Objects are rotated about the vertical axis by up to this angle (radians).
+    :ivar episode_seconds: Episode length before truncation.
+    :ivar success_max_speed: Maximum target object speed (m/s) for it to count as placed.
+    :ivar instruction_templates: Instruction phrasings; ``{color}`` is replaced by the
+        target colour.
+    """
+
+    colors: tuple[NamedColor, ...] = (
+        NamedColor("red", (0.85, 0.12, 0.12, 1.0)),
+        NamedColor("green", (0.15, 0.7, 0.2, 1.0)),
+        NamedColor("blue", (0.15, 0.3, 0.9, 1.0)),
+        NamedColor("yellow", (0.95, 0.85, 0.1, 1.0)),
+    )
+    object_spawn_x: tuple[float, float] = (0.35, 0.65)
+    object_spawn_y: tuple[float, float] = (-0.25, 0.25)
+    container_spawn_x: tuple[float, float] = (0.4, 0.6)
+    container_spawn_y: tuple[float, float] = (-0.3, 0.3)
+    min_object_separation: float = 0.08
+    container_clearance: float = 0.04
+    max_yaw: float = 0.785
+    episode_seconds: float = 20.0
+    success_max_speed: float = 0.05
+    instruction_templates: tuple[str, ...] = (
+        "put the {color} cube in the box",
+        "place the {color} block into the container",
+        "pick up the {color} cube and drop it in the box",
+    )
+
+
+@dataclass(frozen=True)
 class ClumsyConfig:
     """
     Top-level configuration bundle.
 
     :ivar sim: Physics/timing configuration.
     :ivar scene: Workcell geometry configuration.
+    :ivar task: Task randomisation and success configuration.
     """
 
     sim: SimConfig = field(default_factory=SimConfig)
     scene: SceneConfig = field(default_factory=SceneConfig)
+    task: TaskConfig = field(default_factory=TaskConfig)
 
 
 def _scene_from_dict(data: dict[str, Any]) -> SceneConfig:
@@ -123,6 +181,27 @@ def _scene_from_dict(data: dict[str, Any]) -> SceneConfig:
     return SceneConfig(**kwargs)
 
 
+def _task_from_dict(data: dict[str, Any]) -> TaskConfig:
+    """
+    Build a :class:`TaskConfig` from a YAML mapping.
+
+    YAML lists become tuples and ``colors`` entries become :class:`NamedColor` objects.
+
+    :param data: Mapping of :class:`TaskConfig` field names to values.
+
+    :returns: The task configuration.
+    """
+    kwargs: dict[str, Any] = {}
+    for key, value in data.items():
+        if key == "colors":
+            kwargs[key] = tuple(NamedColor(name=c["name"], rgba=tuple(c["rgba"])) for c in value)
+        elif isinstance(value, list):
+            kwargs[key] = tuple(value)
+        else:
+            kwargs[key] = value
+    return TaskConfig(**kwargs)
+
+
 def load_config(path: str | Path) -> ClumsyConfig:
     """
     Load a :class:`ClumsyConfig` from a YAML file.
@@ -130,7 +209,7 @@ def load_config(path: str | Path) -> ClumsyConfig:
     Keys missing from the file fall back to their dataclass defaults; unknown keys
     make the dataclass constructor raise ``TypeError``.
 
-    :param path: Path to a YAML file with optional ``sim`` and ``scene`` sections.
+    :param path: Path to a YAML file with optional ``sim``, ``scene`` and ``task`` sections.
 
     :returns: The parsed configuration.
     """
@@ -139,4 +218,5 @@ def load_config(path: str | Path) -> ClumsyConfig:
     return ClumsyConfig(
         sim=SimConfig(**data.get("sim", {})),
         scene=_scene_from_dict(data.get("scene", {})),
+        task=_task_from_dict(data.get("task", {})),
     )
