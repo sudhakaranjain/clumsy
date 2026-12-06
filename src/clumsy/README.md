@@ -13,13 +13,16 @@ DifferentialIKController(robot).solve(hand pose) ─► 7 joint targets ─► t
 
 PickPlaceExpert(env).reset() after env.reset(); then each step: env.step(expert.act())
     (waypoints from the true cube/box poses ─► IK ─► [joint targets, gripper])
+
+record_episode(env, expert, writer, seed) ─► per step writer.add_frame(obs, action, instruction)
+    ─► save_episode() if the task succeeded, else discard ─► LeRobot dataset on disk
 ```
 
 ## Packages
 
 **`config.py`**: frozen dataclasses for all settings (`SimConfig`, `SceneConfig`, `CameraConfig`,
-`TaskConfig`, `NamedColor`, `IKConfig`, `ExpertConfig`, bundled in `ClumsyConfig`) and
-`load_config()` for YAML. Missing keys fall back to defaults; unknown keys raise `TypeError`.
+`TaskConfig`, `NamedColor`, `IKConfig`, `ExpertConfig`, `DatasetConfig`, bundled in
+`ClumsyConfig`) and `load_config()` for YAML. Missing keys fall back to defaults; unknown keys raise `TypeError`.
 
 **`sim/`**: the physical world.
 - `SceneBuilder` composes the workcell with `mujoco.MjSpec`: table, Panda (prefixed `panda/`),
@@ -48,6 +51,12 @@ PickPlaceExpert(env).reset() after env.reset(); then each step: env.step(expert.
 - `Expert` (ABC): `reset()` after `env.reset()`, then `act()` returns the next action.
 - `PickPlaceExpert`: a state machine (approach, descend, grasp, lift, transport, lower, release,
   retreat) that reads the true cube and box poses and drives the arm through the IK controller.
+
+**`data/`**: recording demonstrations. See [data/README.md](data/README.md).
+- `DatasetWriter` (ABC): buffer frames, save or discard each episode, finalize; a context manager.
+- `LeRobotDatasetWriter` (in `data/lerobot_writer.py`, needs the `vla` extra) writes a LeRobot v3.0
+  dataset with AV1 videos.
+- `record_episode()` runs the expert for one seed and keeps the episode only if it succeeds.
 
 ## Conventions
 

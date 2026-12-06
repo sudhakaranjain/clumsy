@@ -10,7 +10,7 @@ the box") in LeRobot format, for training a Vision-Language-Action (VLA) model.
 | 2. Task + Gymnasium environment | ✅ |
 | 3. Inverse-kinematics controller | ✅ |
 | 4. Scripted expert | ✅ |
-| 5. LeRobot dataset writer | ⏳ |
+| 5. LeRobot dataset writer | ✅ |
 | 6. Generation CLI + domain randomisation | ⏳ |
 | 7. VLA training and evaluation | ⏳ |
 
@@ -18,7 +18,7 @@ the box") in LeRobot format, for training a Vision-Language-Action (VLA) model.
 
 ```bash
 make setup               # Python 3.12 venv with core + dev deps, git hooks, MuJoCo stubs
-make setup-vla           # add LeRobot / torch (needed for dataset writing and VLA models)
+make setup-vla           # add LeRobot + CPU-only torch (dataset writing, VLA models, their tests)
 make stubs               # regenerate MuJoCo type stubs (after upgrading mujoco)
 make help                # list every command
 ```
@@ -118,6 +118,9 @@ make lint         # file checks, uv-lock, ruff, ruff-format, pydoclint, mypy (vi
 make check        # lint + full tests: run before committing
 ```
 
+The LeRobot dataset tests (`tests/test_dataset.py`) are skipped unless `make setup-vla` has been
+run.
+
 Docstrings use the Sphinx (reST) format (`:param x:`, `:returns:`, `:raises Err:`, `:ivar attr:`).
 pydoclint checks that every parameter and return value is documented.
 
@@ -128,5 +131,6 @@ pydoclint checks that every parameter and return value is documented.
 | `src/clumsy/` | The package. See [src/clumsy/README.md](src/clumsy/README.md) for a code map. |
 | `src/clumsy/control/` | IK controller. See [src/clumsy/control/README.md](src/clumsy/control/README.md). |
 | `src/clumsy/experts/` | Scripted expert. See [src/clumsy/experts/README.md](src/clumsy/experts/README.md). |
+| `src/clumsy/data/` | Dataset recording. See [src/clumsy/data/README.md](src/clumsy/data/README.md). |
 | `configs/` | YAML configurations (`pick_place.yaml`) |
 | `tests/` | pytest suite |

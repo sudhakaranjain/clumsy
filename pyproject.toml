@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-vla = ["lerobot"]
+vla = ["lerobot", "torch", "torchvision"]
 
 [dependency-groups]
 dev = [
@@ -24,6 +24,18 @@ dev = [
     "pytest-cov>=5.0",
     "pre-commit>=3.7",
 ]
+
+# No NVIDIA GPU on the dev machine: take torch from PyTorch's CPU-only index (~200 MB instead of
+# several GB of CUDA libraries). uv applies sources only to direct dependencies, hence torch and
+# torchvision are listed in the vla extra.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]

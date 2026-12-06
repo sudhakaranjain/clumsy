@@ -197,6 +197,21 @@ class ExpertConfig:
 
 
 @dataclass(frozen=True)
+class DatasetConfig:
+    """
+    How demonstrations are stored as a LeRobot dataset.
+
+    :ivar repo_id: Dataset name in LeRobot's ``owner/name`` form; used locally only.
+    :ivar use_videos: Store camera streams as videos (compact) instead of individual images.
+    :ivar vcodec: Video codec passed to LeRobot, e.g. ``"libsvtav1"`` (AV1) or ``"h264"``.
+    """
+
+    repo_id: str = "clumsy/pick_place"
+    use_videos: bool = True
+    vcodec: str = "libsvtav1"
+
+
+@dataclass(frozen=True)
 class ClumsyConfig:
     """
     Top-level configuration bundle.
@@ -206,6 +221,7 @@ class ClumsyConfig:
     :ivar task: Task randomisation and success configuration.
     :ivar ik: Inverse-kinematics solver configuration.
     :ivar expert: Scripted expert configuration.
+    :ivar dataset: Dataset storage configuration.
     """
 
     sim: SimConfig = field(default_factory=SimConfig)
@@ -213,6 +229,7 @@ class ClumsyConfig:
     task: TaskConfig = field(default_factory=TaskConfig)
     ik: IKConfig = field(default_factory=IKConfig)
     expert: ExpertConfig = field(default_factory=ExpertConfig)
+    dataset: DatasetConfig = field(default_factory=DatasetConfig)
 
 
 def _scene_from_dict(data: dict[str, Any]) -> SceneConfig:
@@ -265,8 +282,8 @@ def load_config(path: str | Path) -> ClumsyConfig:
     Keys missing from the file fall back to their dataclass defaults; unknown keys
     make the dataclass constructor raise ``TypeError``.
 
-    :param path: Path to a YAML file with optional ``sim``, ``scene``, ``task``, ``ik`` and
-        ``expert`` sections.
+    :param path: Path to a YAML file with optional ``sim``, ``scene``, ``task``, ``ik``,
+        ``expert`` and ``dataset`` sections.
 
     :returns: The parsed configuration.
     """
@@ -278,4 +295,5 @@ def load_config(path: str | Path) -> ClumsyConfig:
         task=_task_from_dict(data.get("task", {})),
         ik=IKConfig(**data.get("ik", {})),
         expert=ExpertConfig(**data.get("expert", {})),
+        dataset=DatasetConfig(**data.get("dataset", {})),
     )

@@ -42,3 +42,8 @@ expert:
   position_tolerance: 0.005
   grasp_steps: 12
   release_steps: 10
+
+dataset:
+  repo_id: clumsy/pick_place
+  use_videos: true
+  vcodec: libsvtav1

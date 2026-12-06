@@ -4,6 +4,7 @@ import pytest
 
 from clumsy.config import (
     CameraConfig,
+    DatasetConfig,
     ExpertConfig,
     IKConfig,
     NamedColor,
@@ -66,10 +67,11 @@ def test_unknown_task_key_raises(tmp_path: Path) -> None:
         load_config(path)
 
 
-def test_ik_and_expert_sections_load() -> None:
+def test_ik_expert_and_dataset_sections_load() -> None:
     cfg = load_config(REPO_ROOT / "configs" / "pick_place.yaml")
     assert cfg.ik == IKConfig()
     assert cfg.expert == ExpertConfig()
+    assert cfg.dataset == DatasetConfig()
 
 
 def test_unknown_expert_key_raises(tmp_path: Path) -> None:

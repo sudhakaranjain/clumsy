@@ -10,7 +10,7 @@ The phase plan is built step by step; finish and verify one step before starting
 make help                            # all Makefile shortcuts (setup, test, lint, check, viewer, ...)
 make check                           # lint + full tests
 uv sync                              # core + dev deps (Python 3.12)
-uv sync --extra vla                  # LeRobot / torch
+uv sync --extra vla                  # LeRobot + CPU-only torch (dataset tests skip without it)
 uv run pytest -m "not slow"          # fast tests
 uv run pytest                        # full suite
 uv run pre-commit run --all-files    # file checks, uv-lock, ruff, ruff-format, pydoclint, mypy
