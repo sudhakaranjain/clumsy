@@ -145,6 +145,29 @@ class TaskConfig:
 
 
 @dataclass(frozen=True)
+class IKConfig:
+    """
+    Settings of the damped-least-squares inverse-kinematics solver.
+
+    :ivar damping: Damping factor ``lambda``; larger values give smaller, safer steps near
+        singular poses at the cost of slower convergence.
+    :ivar max_iters: Maximum solver iterations per call.
+    :ivar pos_tolerance: Position error (m) below which the solver stops.
+    :ivar rot_tolerance: Orientation error (rad) below which the solver stops.
+    :ivar max_step: Largest change of any joint angle (rad) in one iteration.
+    :ivar nullspace_gain: Strength of the pull toward the home posture, applied only in
+        joint directions that do not move the hand.
+    """
+
+    damping: float = 0.05
+    max_iters: int = 100
+    pos_tolerance: float = 1e-3
+    rot_tolerance: float = 1e-2
+    max_step: float = 0.2
+    nullspace_gain: float = 0.5
+
+
+@dataclass(frozen=True)
 class ClumsyConfig:
     """
     Top-level configuration bundle.
@@ -152,11 +175,13 @@ class ClumsyConfig:
     :ivar sim: Physics/timing configuration.
     :ivar scene: Workcell geometry configuration.
     :ivar task: Task randomisation and success configuration.
+    :ivar ik: Inverse-kinematics solver configuration.
     """
 
     sim: SimConfig = field(default_factory=SimConfig)
     scene: SceneConfig = field(default_factory=SceneConfig)
     task: TaskConfig = field(default_factory=TaskConfig)
+    ik: IKConfig = field(default_factory=IKConfig)
 
 
 def _scene_from_dict(data: dict[str, Any]) -> SceneConfig:
@@ -209,7 +234,8 @@ def load_config(path: str | Path) -> ClumsyConfig:
     Keys missing from the file fall back to their dataclass defaults; unknown keys
     make the dataclass constructor raise ``TypeError``.
 
-    :param path: Path to a YAML file with optional ``sim``, ``scene`` and ``task`` sections.
+    :param path: Path to a YAML file with optional ``sim``, ``scene``, ``task`` and ``ik``
+        sections.
 
     :returns: The parsed configuration.
     """
@@ -219,4 +245,5 @@ def load_config(path: str | Path) -> ClumsyConfig:
         sim=SimConfig(**data.get("sim", {})),
         scene=_scene_from_dict(data.get("scene", {})),
         task=_task_from_dict(data.get("task", {})),
+        ik=IKConfig(**data.get("ik", {})),
     )

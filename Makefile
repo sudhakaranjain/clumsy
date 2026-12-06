@@ -43,7 +43,7 @@ print(f"{out}: {info['instruction']}")
 endef
 export SNAPSHOT_PY
 
-.PHONY: help setup setup-vla test test-fast cov lint check \
+.PHONY: help setup setup-vla stubs test test-fast cov lint check \
         viewer viewer-panda snapshot clean clean-all
 
 ##@ Help
@@ -54,9 +54,16 @@ help: ## Show this list of commands
 	@printf "\nVariables: CONFIG=%s SEED=%s\n" "$(CONFIG)" "$(SEED)"
 
 ##@ Setup
-setup: ## Create the venv with core + dev deps and install git hooks
+setup: ## Create the venv with core + dev deps, git hooks (commit, push, checkout) and stubs
 	uv sync
-	uv run pre-commit install
+	uv run pre-commit install --hook-type pre-commit --hook-type pre-push --hook-type post-checkout
+	$(MAKE) stubs
+
+# MuJoCo's functions live in compiled modules without type stubs, so editors (Pylance) can't see
+# them. Generated per installed MuJoCo version; rerun after upgrading it.
+stubs: ## Generate MuJoCo type stubs into typings/ for editor autocompletion
+	rm -rf typings/mujoco
+	uv run --with pybind11-stubgen==2.5.5 pybind11-stubgen mujoco -o typings --ignore-all-errors
 
 setup-vla: ## Add LeRobot / torch for dataset writing and VLA training
 	uv sync --extra vla
@@ -71,7 +78,7 @@ test-fast: ## Run tests, skipping ones marked slow
 cov: ## Run tests with a coverage report
 	uv run pytest --cov=clumsy --cov-report=term-missing
 
-lint: ## Run ruff, ruff-format, pydoclint and mypy (pre-commit)
+lint: ## Run file checks, uv-lock, ruff, ruff-format, pydoclint and mypy (pre-commit)
 	uv run pre-commit run --all-files
 
 check: lint test ## Lint + full tests; run before committing
@@ -93,5 +100,5 @@ clean: ## Remove caches and coverage output
 	rm -rf .pytest_cache .mypy_cache .ruff_cache .coverage htmlcov
 	find . -type d -name __pycache__ -not -path "./.venv/*" -exec rm -rf {} +
 
-clean-all: clean ## Also remove the venv (keeps data/ and outputs/)
-	rm -rf .venv
+clean-all: clean ## Also remove the venv and stubs (keeps data/ and outputs/)
+	rm -rf .venv typings

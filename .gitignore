@@ -1,5 +1,6 @@
 __pycache__/
 *.py[cod]
+.vscode/
 .venv/
 .pytest_cache/
 .mypy_cache/
@@ -9,3 +10,4 @@ htmlcov/
 data/
 outputs/
 *.mp4
+typings/

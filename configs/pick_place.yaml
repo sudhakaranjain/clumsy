@@ -24,3 +24,11 @@ task:
     - "put the {color} cube in the box"
     - "place the {color} block into the container"
     - "pick up the {color} cube and drop it in the box"
+
+ik:
+  damping: 0.05
+  max_iters: 100
+  pos_tolerance: 0.001
+  rot_tolerance: 0.01
+  max_step: 0.2
+  nullspace_gain: 0.5

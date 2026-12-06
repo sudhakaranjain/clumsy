@@ -194,9 +194,9 @@ class SceneBuilder:
         :param spec: Spec being built, after all lights have been added.
         """
         head = spec.visual.headlight
-        head.ambient = [0.3, 0.3, 0.3]
-        head.diffuse = [0.3, 0.3, 0.3]
-        head.specular = [0.0, 0.0, 0.0]
+        head.ambient = np.full(3, 0.3, dtype=np.float32)
+        head.diffuse = np.full(3, 0.3, dtype=np.float32)
+        head.specular = np.zeros(3, dtype=np.float32)
         for light in spec.lights:
             light.diffuse = [0.6, 0.6, 0.6]
             light.specular = [0.1, 0.1, 0.1]
@@ -238,6 +238,11 @@ class SceneBuilder:
         :param spec: Spec being built.
         """
         panda = mujoco.MjSpec.from_file(_panda_mjcf_path())
+        # The real Franka cancels its own weight in its controller. Without this the position
+        # actuators sag under gravity and the hand settles ~1 cm below its target.
+        for body in panda.bodies:
+            if body is not panda.worldbody:
+                body.gravcomp = 1.0
         hand = panda.body("hand")
         hand.add_site(name="tcp", pos=list(TCP_OFFSET), size=[0.005, 0.005, 0.005], group=4)
         wrist_cfg = self._camera_cfg(WRIST_CAMERA)

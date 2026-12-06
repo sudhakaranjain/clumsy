@@ -8,13 +8,15 @@ load_config(yaml) ─► ClumsyConfig ─► SceneBuilder.build() ─► Scene (
                          ClumsyEnv ── owns ──► MjData, PandaRobot, Task, renderers
                          reset(seed) ─► robot.reset_home() ─► task.reset(model, data, np_random)
                          step(action) ─► robot.set_* ─► mj_step × n_substeps ─► task.is_success()
+
+DifferentialIKController(robot).solve(hand pose) ─► 7 joint targets ─► the arm part of an action
 ```
 
 ## Packages
 
 **`config.py`**: frozen dataclasses for all settings (`SimConfig`, `SceneConfig`, `CameraConfig`,
-`TaskConfig`, `NamedColor`, bundled in `ClumsyConfig`) and `load_config()` for YAML. Missing keys
-fall back to defaults; unknown keys raise `TypeError`.
+`TaskConfig`, `NamedColor`, `IKConfig`, bundled in `ClumsyConfig`) and `load_config()` for
+YAML. Missing keys fall back to defaults; unknown keys raise `TypeError`.
 
 **`sim/`**: the physical world.
 - `SceneBuilder` composes the workcell with `mujoco.MjSpec`: table, Panda (prefixed `panda/`),
@@ -22,12 +24,18 @@ fall back to defaults; unknown keys raise `TypeError`.
 - `Scene` holds the compiled model and its element names. Use `object_body_name(i)`,
   `object_geom_name(i)` and `object_joint_name(i)` instead of hard-coding names.
 - `PandaRobot` reads arm state (joint angles, gripper width, TCP pose, Jacobian) and writes
-  actuator targets.
+  actuator targets. The arm's links are gravity-compensated, as on the real Franka, so position
+  targets are tracked without sagging.
 
 **`tasks/`**: what an episode asks for.
 - `Task` (ABC) randomises the scene, returns the instruction and judges success.
 - `PickPlaceTask`: "put the {color} cube in the box". It assigns distinct colours, samples a
   non-overlapping layout (moving the container) and picks the target.
+
+**`control/`**: from hand poses to joint angles. See [control/README.md](control/README.md).
+- `Controller` (ABC) maps a desired TCP pose to 7 joint targets.
+- `DifferentialIKController`: damped-least-squares IK with a pull toward the home posture.
+  `top_down_quat(yaw)` builds the "fingers pointing down" grasp orientation.
 
 **`envs/`**: the Gymnasium interface.
 - `ClumsyEnv` defines the action and observation spaces, steps physics at the control rate and

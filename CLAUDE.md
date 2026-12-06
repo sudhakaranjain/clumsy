@@ -13,7 +13,7 @@ uv sync                              # core + dev deps (Python 3.12)
 uv sync --extra vla                  # LeRobot / torch
 uv run pytest -m "not slow"          # fast tests
 uv run pytest                        # full suite
-uv run pre-commit run --all-files    # ruff, ruff-format, pydoclint, mypy
+uv run pre-commit run --all-files    # file checks, uv-lock, ruff, ruff-format, pydoclint, mypy
 ```
 
 Headless rendering needs `MUJOCO_GL=egl`.

@@ -53,19 +53,9 @@ class PandaRobot:
         self.arm_joint_limits = model.jnt_range[arm_joint_ids].copy()
 
     @property
-    def arm_dof_indices(self) -> NDArray[np.int32]:
-        """Indices of the arm joints in the generalised velocity vector."""
-        return np.asarray(self._arm_dof_adr, dtype=np.int32)
-
-    @property
     def arm_qpos(self) -> NDArray[np.float64]:
         """Current arm joint angles, shape ``(7,)``."""
         return np.array(self.data.qpos[self._arm_qpos_adr], dtype=np.float64)
-
-    @property
-    def arm_qvel(self) -> NDArray[np.float64]:
-        """Current arm joint velocities, shape ``(7,)``."""
-        return np.array(self.data.qvel[self._arm_dof_adr], dtype=np.float64)
 
     @property
     def gripper_width(self) -> float:
@@ -95,7 +85,7 @@ class PandaRobot:
 
         :param gripper_open: Whether the fingers start open.
         """
-        self.data.qpos[self._arm_qpos_adr] = self.HOME_ARM_QPOS
+        self.set_arm_qpos(self.HOME_ARM_QPOS)
         self.data.qvel[self._arm_dof_adr] = 0.0
         finger = self.GRIPPER_MAX_WIDTH / 2 if gripper_open else 0.0
         self.data.qpos[self._finger_qpos_adr] = finger
@@ -103,9 +93,32 @@ class PandaRobot:
         self.set_gripper(1.0 if gripper_open else 0.0)
         mujoco.mj_forward(self.model, self.data)
 
+    def set_arm_qpos(self, qpos: NDArray[np.float64]) -> None:
+        """
+        Overwrite the arm joint angles directly, without physics.
+
+        In RL analogy this edits the environment *state* (like ``reset()``); contrast with
+        :meth:`set_arm_targets`, which issues an *action*.
+
+        Derived quantities such as :attr:`tcp_pos` are stale until the caller runs
+        :func:`mujoco.mj_kinematics` (or :func:`mujoco.mj_forward`).
+
+        :param qpos: Joint angles, shape ``(7,)``.
+
+        :raises ValueError: If ``qpos`` does not have 7 elements.
+        """
+        qpos = np.asarray(qpos, dtype=np.float64)
+        if qpos.shape != (self.NUM_ARM_JOINTS,):
+            raise ValueError(f"Expected {self.NUM_ARM_JOINTS} joint angles, got {qpos.shape}")
+        self.data.qpos[self._arm_qpos_adr] = qpos
+
     def set_arm_targets(self, qpos: NDArray[np.float64]) -> None:
         """
         Command joint-angle targets for the arm, clipped to joint limits.
+
+        In RL analogy this is the *action*: position servos pull the joints toward the targets
+        over subsequent :func:`mujoco.mj_step` calls, subject to gravity, contacts and torque
+        limits. Nothing moves until the simulation is stepped.
 
         :param qpos: Desired joint angles, shape ``(7,)``.
 

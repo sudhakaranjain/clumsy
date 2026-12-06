@@ -57,16 +57,32 @@ def test_tcp_quat_is_unit(robot: PandaRobot) -> None:
     assert np.linalg.norm(robot.tcp_quat) == pytest.approx(1.0)
 
 
+def test_set_arm_qpos_moves_tcp(scene: Scene, data: mujoco.MjData, robot: PandaRobot) -> None:
+    tcp_home = robot.tcp_pos
+    qpos = PandaRobot.HOME_ARM_QPOS.copy()
+    qpos[0] += 0.5
+    robot.set_arm_qpos(qpos)
+    mujoco.mj_kinematics(scene.model, data)
+    np.testing.assert_allclose(robot.arm_qpos, qpos)
+    assert np.linalg.norm(robot.tcp_pos - tcp_home) > 0.1
+
+
+def test_set_arm_qpos_rejects_wrong_shape(robot: PandaRobot) -> None:
+    with pytest.raises(ValueError):
+        robot.set_arm_qpos(np.zeros(6))
+
+
 def test_jacobian_matches_finite_difference(
     scene: Scene, data: mujoco.MjData, robot: PandaRobot
 ) -> None:
     jacp, _ = robot.tcp_jacobian()
     assert jacp.shape == (3, 7)
     eps = 1e-6
-    qpos0 = data.qpos.copy()
+    qpos0 = robot.arm_qpos
     tcp0 = robot.tcp_pos
-    for j, dof in enumerate(robot.arm_dof_indices):
-        data.qpos[:] = qpos0
-        data.qpos[scene.model.jnt_qposadr[scene.model.dof_jntid[dof]]] += eps
-        mujoco.mj_forward(scene.model, data)
+    for j in range(PandaRobot.NUM_ARM_JOINTS):
+        qpos = qpos0.copy()
+        qpos[j] += eps
+        robot.set_arm_qpos(qpos)
+        mujoco.mj_kinematics(scene.model, data)
         np.testing.assert_allclose((robot.tcp_pos - tcp0) / eps, jacp[:, j], atol=1e-4)

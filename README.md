@@ -7,15 +7,15 @@ the box") in LeRobot format, for training a Vision-Language-Action (VLA) model.
 ## Pipeline
 
 ```
-configs/*.yaml → config → scene + robot → task + env → expert → dataset (LeRobot) → VLA
-                   ✅           ✅              ✅          ⏳            ⏳             ⏳
+configs/*.yaml → config → scene + robot → task + env → IK → expert → dataset (LeRobot) → VLA
+                    ✅           ✅              ✅        ✅      ⏳             ⏳            ⏳
 ```
 
 | Step | Status |
 | --- | --- |
 | 1. Scene + robot interface | ✅ |
 | 2. Task + Gymnasium environment | ✅ |
-| 3. Inverse-kinematics controller | ⏳ |
+| 3. Inverse-kinematics controller | ✅ |
 | 4. Scripted expert | ⏳ |
 | 5. LeRobot dataset writer | ⏳ |
 | 6. Generation CLI + domain randomisation | ⏳ |
@@ -24,12 +24,21 @@ configs/*.yaml → config → scene + robot → task + env → expert → datase
 ## Setup
 
 ```bash
-make setup               # Python 3.12 venv with core + dev deps, git hooks
+make setup               # Python 3.12 venv with core + dev deps, git hooks, MuJoCo stubs
 make setup-vla           # add LeRobot / torch (needed for dataset writing and VLA models)
+make stubs               # regenerate MuJoCo type stubs (after upgrading mujoco)
 make help                # list every command
 ```
 
-Without `make`, use `uv sync [--extra vla]` and `uv run pre-commit install`.
+MuJoCo's functions are compiled C++ with no type stubs, so editors like Pylance flag
+`mujoco.MjData`, `mujoco.mj_step` and the rest as unknown. `make stubs` generates stubs into
+`typings/` (gitignored), which Pylance picks up automatically.
+
+Add packages with `uv add <pkg>`. If you edit `pyproject.toml` by hand, `uv sync` re-locks; the
+uv-lock pre-commit hook catches a forgotten lock at commit time.
+
+Without `make`, use `uv sync [--extra vla]` and
+`uv run pre-commit install --hook-type pre-commit --hook-type pre-push --hook-type post-checkout`.
 
 The Franka Panda model is fetched from
 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) on first use (via
@@ -111,7 +120,7 @@ its left, +z up. Units are metres. The table top is at z = 0.4 m.
 ```bash
 make test-fast    # tests, skipping slow ones
 make test         # full suite
-make lint         # ruff, ruff-format, pydoclint, mypy (via pre-commit)
+make lint         # file checks, uv-lock, ruff, ruff-format, pydoclint, mypy (via pre-commit)
 make check        # lint + full tests: run before committing
 ```
 
@@ -123,5 +132,6 @@ pydoclint checks that every parameter and return value is documented.
 | Path | Purpose |
 | --- | --- |
 | `src/clumsy/` | The package. See [src/clumsy/README.md](src/clumsy/README.md) for a code map. |
+| `src/clumsy/control/` | IK controller. See [src/clumsy/control/README.md](src/clumsy/control/README.md). |
 | `configs/` | YAML configurations (`pick_place.yaml`) |
 | `tests/` | pytest suite |
