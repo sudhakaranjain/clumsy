@@ -168,6 +168,35 @@ class IKConfig:
 
 
 @dataclass(frozen=True)
+class ExpertConfig:
+    """
+    Waypoints and speeds of the scripted pick-and-place expert.
+
+    Heights are offsets of the tool-centre point (TCP) in metres; speeds are in m/s.
+
+    :ivar approach_height: Height above the cube centre where the hand lines up before
+        descending.
+    :ivar lift_height: Height above the grasp point the cube is lifted to and carried at.
+    :ivar release_height: Height above the grasp point at which the cube is let go over the box.
+    :ivar transit_speed: Hand speed for moves away from the cube (approach, transport, retreat).
+    :ivar fine_speed: Hand speed for moves at the cube (descend, lift, lower); faster lifts let
+        the cube slip out of the fingers.
+    :ivar position_tolerance: Distance between the hand and a waypoint that counts as reached.
+    :ivar grasp_steps: Control steps to wait while the fingers close before lifting.
+    :ivar release_steps: Control steps to wait while the fingers open over the box.
+    """
+
+    approach_height: float = 0.10
+    lift_height: float = 0.15
+    release_height: float = 0.05
+    transit_speed: float = 0.25
+    fine_speed: float = 0.10
+    position_tolerance: float = 0.005
+    grasp_steps: int = 12
+    release_steps: int = 10
+
+
+@dataclass(frozen=True)
 class ClumsyConfig:
     """
     Top-level configuration bundle.
@@ -176,12 +205,14 @@ class ClumsyConfig:
     :ivar scene: Workcell geometry configuration.
     :ivar task: Task randomisation and success configuration.
     :ivar ik: Inverse-kinematics solver configuration.
+    :ivar expert: Scripted expert configuration.
     """
 
     sim: SimConfig = field(default_factory=SimConfig)
     scene: SceneConfig = field(default_factory=SceneConfig)
     task: TaskConfig = field(default_factory=TaskConfig)
     ik: IKConfig = field(default_factory=IKConfig)
+    expert: ExpertConfig = field(default_factory=ExpertConfig)
 
 
 def _scene_from_dict(data: dict[str, Any]) -> SceneConfig:
@@ -234,8 +265,8 @@ def load_config(path: str | Path) -> ClumsyConfig:
     Keys missing from the file fall back to their dataclass defaults; unknown keys
     make the dataclass constructor raise ``TypeError``.
 
-    :param path: Path to a YAML file with optional ``sim``, ``scene``, ``task`` and ``ik``
-        sections.
+    :param path: Path to a YAML file with optional ``sim``, ``scene``, ``task``, ``ik`` and
+        ``expert`` sections.
 
     :returns: The parsed configuration.
     """
@@ -246,4 +277,5 @@ def load_config(path: str | Path) -> ClumsyConfig:
         scene=_scene_from_dict(data.get("scene", {})),
         task=_task_from_dict(data.get("task", {})),
         ik=IKConfig(**data.get("ik", {})),
+        expert=ExpertConfig(**data.get("expert", {})),
     )

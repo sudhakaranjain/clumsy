@@ -10,13 +10,16 @@ load_config(yaml) ─► ClumsyConfig ─► SceneBuilder.build() ─► Scene (
                          step(action) ─► robot.set_* ─► mj_step × n_substeps ─► task.is_success()
 
 DifferentialIKController(robot).solve(hand pose) ─► 7 joint targets ─► the arm part of an action
+
+PickPlaceExpert(env).reset() after env.reset(); then each step: env.step(expert.act())
+    (waypoints from the true cube/box poses ─► IK ─► [joint targets, gripper])
 ```
 
 ## Packages
 
 **`config.py`**: frozen dataclasses for all settings (`SimConfig`, `SceneConfig`, `CameraConfig`,
-`TaskConfig`, `NamedColor`, `IKConfig`, bundled in `ClumsyConfig`) and `load_config()` for
-YAML. Missing keys fall back to defaults; unknown keys raise `TypeError`.
+`TaskConfig`, `NamedColor`, `IKConfig`, `ExpertConfig`, bundled in `ClumsyConfig`) and
+`load_config()` for YAML. Missing keys fall back to defaults; unknown keys raise `TypeError`.
 
 **`sim/`**: the physical world.
 - `SceneBuilder` composes the workcell with `mujoco.MjSpec`: table, Panda (prefixed `panda/`),
@@ -40,6 +43,11 @@ YAML. Missing keys fall back to defaults; unknown keys raise `TypeError`.
 **`envs/`**: the Gymnasium interface.
 - `ClumsyEnv` defines the action and observation spaces, steps physics at the control rate and
   renders the cameras.
+
+**`experts/`**: scripted demonstrators. See [experts/README.md](experts/README.md).
+- `Expert` (ABC): `reset()` after `env.reset()`, then `act()` returns the next action.
+- `PickPlaceExpert`: a state machine (approach, descend, grasp, lift, transport, lower, release,
+  retreat) that reads the true cube and box poses and drives the arm through the IK controller.
 
 ## Conventions
 

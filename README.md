@@ -4,19 +4,12 @@ A DUM-E inspired robot arm. The current phase builds a MuJoCo + Gymnasium simula
 Panda arm that generates language-conditioned pick-and-place demonstrations ("put the red cube in
 the box") in LeRobot format, for training a Vision-Language-Action (VLA) model.
 
-## Pipeline
-
-```
-configs/*.yaml → config → scene + robot → task + env → IK → expert → dataset (LeRobot) → VLA
-                    ✅           ✅              ✅        ✅      ⏳             ⏳            ⏳
-```
-
 | Step | Status |
 | --- | --- |
 | 1. Scene + robot interface | ✅ |
 | 2. Task + Gymnasium environment | ✅ |
 | 3. Inverse-kinematics controller | ✅ |
-| 4. Scripted expert | ⏳ |
+| 4. Scripted expert | ✅ |
 | 5. LeRobot dataset writer | ⏳ |
 | 6. Generation CLI + domain randomisation | ⏳ |
 | 7. VLA training and evaluation | ⏳ |
@@ -67,6 +60,7 @@ Look at the workcell:
 make viewer SEED=3       # interactive viewer on a randomised episode
 make viewer-panda        # the bare Panda arm
 make snapshot SEED=3     # save the front + wrist camera images to outputs/snapshot_3.png
+make demo SEED=3         # watch the scripted expert do the task: outputs/demo_3.mp4
 ```
 
 ## The robot
@@ -133,5 +127,6 @@ pydoclint checks that every parameter and return value is documented.
 | --- | --- |
 | `src/clumsy/` | The package. See [src/clumsy/README.md](src/clumsy/README.md) for a code map. |
 | `src/clumsy/control/` | IK controller. See [src/clumsy/control/README.md](src/clumsy/control/README.md). |
+| `src/clumsy/experts/` | Scripted expert. See [src/clumsy/experts/README.md](src/clumsy/experts/README.md). |
 | `configs/` | YAML configurations (`pick_place.yaml`) |
 | `tests/` | pytest suite |

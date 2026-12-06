@@ -43,8 +43,33 @@ print(f"{out}: {info['instruction']}")
 endef
 export SNAPSHOT_PY
 
+define DEMO_PY
+import numpy as np, imageio.v3 as iio
+from pathlib import Path
+from clumsy.config import load_config
+from clumsy.envs import ClumsyEnv
+from clumsy.experts import PickPlaceExpert
+cfg = load_config("$(CONFIG)")
+env = ClumsyEnv(cfg)
+expert = PickPlaceExpert(env, cfg.expert)
+obs, info = env.reset(seed=$(SEED))
+expert.reset()
+frames = [np.concatenate(list(obs["images"].values()), axis=1)]
+for step in range(1, env.max_episode_steps + 1):
+    obs, _, terminated, truncated, step_info = env.step(expert.act())
+    frames.append(np.concatenate(list(obs["images"].values()), axis=1))
+    if terminated or truncated:
+        break
+env.close()
+out = Path("outputs/demo_$(SEED).mp4")
+out.parent.mkdir(parents=True, exist_ok=True)
+iio.imwrite(out, np.stack(frames), fps=cfg.sim.control_hz)
+print(f"{out}: {info['instruction']} | success={step_info['is_success']} after {step} steps")
+endef
+export DEMO_PY
+
 .PHONY: help setup setup-vla stubs test test-fast cov lint check \
-        viewer viewer-panda snapshot clean clean-all
+        viewer viewer-panda snapshot demo clean clean-all
 
 ##@ Help
 help: ## Show this list of commands
@@ -94,6 +119,9 @@ viewer-panda: ## Open the bare Menagerie Panda in the interactive viewer
 
 snapshot: ## Save front + wrist images of a reset to outputs/snapshot_SEED.png
 	uv run python -c "$$SNAPSHOT_PY"
+
+demo: ## Run the scripted expert for one episode; video to outputs/demo_SEED.mp4
+	uv run python -c "$$DEMO_PY"
 
 ##@ Housekeeping
 clean: ## Remove caches and coverage output

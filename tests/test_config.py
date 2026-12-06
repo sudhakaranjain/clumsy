@@ -4,6 +4,8 @@ import pytest
 
 from clumsy.config import (
     CameraConfig,
+    ExpertConfig,
+    IKConfig,
     NamedColor,
     SceneConfig,
     SimConfig,
@@ -60,5 +62,18 @@ def test_task_defaults_when_section_missing(tmp_path: Path) -> None:
 def test_unknown_task_key_raises(tmp_path: Path) -> None:
     path = tmp_path / "cfg.yaml"
     path.write_text("task:\n  not_a_field: 1\n")
+    with pytest.raises(TypeError):
+        load_config(path)
+
+
+def test_ik_and_expert_sections_load() -> None:
+    cfg = load_config(REPO_ROOT / "configs" / "pick_place.yaml")
+    assert cfg.ik == IKConfig()
+    assert cfg.expert == ExpertConfig()
+
+
+def test_unknown_expert_key_raises(tmp_path: Path) -> None:
+    path = tmp_path / "cfg.yaml"
+    path.write_text("expert:\n  not_a_field: 1\n")
     with pytest.raises(TypeError):
         load_config(path)
