@@ -30,10 +30,6 @@ make stubs               # regenerate MuJoCo type stubs (after upgrading mujoco)
 make help                # list every command
 ```
 
-MuJoCo's functions are compiled C++ with no type stubs, so editors like Pylance flag
-`mujoco.MjData`, `mujoco.mj_step` and the rest as unknown. `make stubs` generates stubs into
-`typings/` (gitignored), which Pylance picks up automatically.
-
 Add packages with `uv add <pkg>`. If you edit `pyproject.toml` by hand, `uv sync` re-locks; the
 uv-lock pre-commit hook catches a forgotten lock at commit time.
 
