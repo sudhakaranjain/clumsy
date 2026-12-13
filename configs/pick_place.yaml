@@ -47,3 +47,18 @@ dataset:
   repo_id: clumsy/pick_place
   use_videos: true
   vcodec: libsvtav1
+
+randomization:
+  enabled: true
+  light_scale: [0.6, 1.4]
+  light_tilt: 0.4
+  headlight_ambient: [0.2, 0.4]
+  surface_max_saturation: 0.3
+  surface_value: [0.3, 0.8]
+  camera_pos_jitter: 0.03
+  camera_target_jitter: 0.03
+
+noise:
+  max_std: 0.03
+  hold_steps: 5
+  active_fraction: 0.3

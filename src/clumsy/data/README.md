@@ -6,6 +6,35 @@ Expert episodes are stored as a [LeRobot](https://github.com/huggingface/lerobot
 v3.0), which VLA trainers load directly. Writing needs the `vla` extra (`make setup-vla`), which
 brings LeRobot and a CPU-only PyTorch: LeRobot's dataset code imports torch even just to write.
 
+## Generating a dataset: `make generate`
+
+```bash
+make generate EPISODES=500 WORKERS=3 OUT=data/pick_place
+# = uv run python -m clumsy.data.generate --out data/pick_place --episodes 500 --workers 3
+```
+
+- Records exactly `EPISODES` **successful** episodes with visual randomisation and action noise
+  (see [randomization/README.md](../randomization/README.md) for what varies and why).
+- Seeds start at `--seed-start` (default 0) and run consecutively.
+- `OUT` must not exist yet. It never appends to an old dataset.
+- Runs `WORKERS` processes in parallel, each writing a partial dataset under `OUT.parts/`. When
+  they finish, the parts are merged with LeRobot's `aggregate_datasets()` and deleted. If a
+  worker fails, the parts are deleted too.
+- A failed episode (for example a grasp spoiled by noise) is discarded, and the worker tries its
+  next seed. The summary reports episodes saved / attempted.
+- Two FFmpeg "moov atom" lines per episode are LeRobot's encoder talking; they're harmless.
+
+**Speed on this laptop** (i5-1135G7: 4 cores, Intel Iris Xe): about 10 s per episode on one
+worker. Most of each step (27 of 32 ms) is rendering the two cameras on the single integrated
+GPU, which all workers share. So extra workers mostly wait for the GPU: 3 workers are about 1.8×
+faster than one (24 episodes in 2.2 min), and 6 workers are no faster than 3. Hence the default
+`WORKERS=3`, roughly 3.5 min per 100 episodes. A machine with a discrete GPU or more cores scales
+further. A given seed always produces the same episode. With the same `EPISODES`, `WORKERS` and
+`--seed-start`, the whole dataset is reproducible. Changing `WORKERS` changes which seeds are
+retried after failures, and the episode order.
+
+## Recording from Python
+
 ```python
 from clumsy.data import record_episode
 from clumsy.data.lerobot_writer import LeRobotDatasetWriter
@@ -14,7 +43,7 @@ from clumsy.experts import PickPlaceExpert
 expert = PickPlaceExpert(env, env.config.expert)
 with LeRobotDatasetWriter(env, "data/pick_place", env.config.dataset) as writer:
     for seed in range(10):
-        record_episode(env, expert, writer, seed)  # True if saved
+        record_episode(env, expert, writer, seed)  # True if saved; add noise=ActionNoise(...)
 ```
 
 The `with` block matters: the dataset is only loadable after `finalize()`, which leaving the block
@@ -52,9 +81,13 @@ control rate (20 fps).
 ```python
 from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
-ds = LeRobotDataset("clumsy/pick_place", root="data/pick_place", video_backend="pyav")
+ds = LeRobotDataset("clumsy/pick_place", root="data/pick_place")
 item = ds[0]  # dict of tensors; images are (3, H, W) floats in [0, 1]; item["task"] is the text
 ```
 
-`video_backend="pyav"` uses the FFmpeg bundled with PyAV. LeRobot's default decoder, `torchcodec`,
-needs FFmpeg installed system-wide (`sudo apt install ffmpeg`), which this machine doesn't have.
+LeRobot decodes the videos with `torchcodec`, which needs FFmpeg installed system-wide
+(`sudo apt install ffmpeg`). Without it, pass `video_backend="pyav"`: slower, but it uses the
+FFmpeg bundled with PyAV.
+
+If `root` doesn't exist, `LeRobotDataset` tries to download `repo_id` from the Hugging Face hub
+and fails with a 401 "Repository Not Found". That error means the path is wrong.

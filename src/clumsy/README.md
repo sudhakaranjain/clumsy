@@ -21,8 +21,8 @@ record_episode(env, expert, writer, seed) ─► per step writer.add_frame(obs, 
 ## Packages
 
 **`config.py`**: frozen dataclasses for all settings (`SimConfig`, `SceneConfig`, `CameraConfig`,
-`TaskConfig`, `NamedColor`, `IKConfig`, `ExpertConfig`, `DatasetConfig`, bundled in
-`ClumsyConfig`) and `load_config()` for YAML. Missing keys fall back to defaults; unknown keys raise `TypeError`.
+`TaskConfig`, `NamedColor`, `IKConfig`, `ExpertConfig`, `DatasetConfig`,
+`RandomizationConfig`, `ActionNoiseConfig`, bundled in `ClumsyConfig`) and `load_config()` for YAML. Missing keys fall back to defaults; unknown keys raise `TypeError`.
 
 **`sim/`**: the physical world.
 - `SceneBuilder` composes the workcell with `mujoco.MjSpec`: table, Panda (prefixed `panda/`),
@@ -56,7 +56,14 @@ record_episode(env, expert, writer, seed) ─► per step writer.add_frame(obs, 
 - `DatasetWriter` (ABC): buffer frames, save or discard each episode, finalize; a context manager.
 - `LeRobotDatasetWriter` (in `data/lerobot_writer.py`, needs the `vla` extra) writes a LeRobot v3.0
   dataset with AV1 videos.
-- `record_episode()` runs the expert for one seed and keeps the episode only if it succeeds.
+- `record_episode()` runs the expert for one seed and keeps the episode only if it succeeds;
+  with `noise`, the robot executes a perturbed action while the clean one is stored.
+- `generate.py`: `make generate`, parallel workers writing partial datasets that are merged.
+
+**`randomization/`**: variety for the data. See [randomization/README.md](randomization/README.md).
+- `VisualRandomizer`: per-episode lighting, table/floor colours and front-camera jitter; applied
+  by `ClumsyEnv.reset()` when `randomization.enabled`.
+- `ActionNoise`: DART-style held, bursty noise on the executed joint targets while recording.
 
 ## Conventions
 

@@ -11,6 +11,7 @@ from gymnasium import spaces
 from numpy.typing import NDArray
 
 from clumsy.config import ClumsyConfig
+from clumsy.randomization import VisualRandomizer
 from clumsy.sim.robot import PandaRobot
 from clumsy.sim.scene import Scene, SceneBuilder
 from clumsy.tasks import PickPlaceTask
@@ -42,6 +43,7 @@ class ClumsyEnv(gym.Env[Observation, Action]):
     :ivar data: The simulation state.
     :ivar robot: Interface to the arm.
     :ivar task: The task defining resets, instructions and success.
+    :ivar randomizer: Visual domain randomisation applied on reset, or ``None`` when disabled.
     :ivar max_episode_steps: Number of steps after which an episode is truncated.
     """
 
@@ -57,6 +59,11 @@ class ClumsyEnv(gym.Env[Observation, Action]):
         self.data = mujoco.MjData(self.scene.model)
         self.robot = PandaRobot(self.scene.model, self.data)
         self.task = PickPlaceTask(self.scene, self.config.task)
+        self.randomizer = (
+            VisualRandomizer(self.scene, self.config.randomization)
+            if self.config.randomization.enabled
+            else None
+        )
         self.max_episode_steps = round(
             self.config.task.episode_seconds * self.config.sim.control_hz
         )
@@ -92,7 +99,7 @@ class ClumsyEnv(gym.Env[Observation, Action]):
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[Observation, dict[str, Any]]:
         """
-        Start a new episode: home the arm and let the task randomise the scene.
+        Start a new episode: home the arm, let the task lay out the scene, randomise its look.
 
         :param seed: Seed for the environment's generator (``self.np_random``).
         :param options: Unused.
@@ -105,6 +112,8 @@ class ClumsyEnv(gym.Env[Observation, Action]):
         mujoco.mj_resetData(model, self.data)
         self.robot.reset_home()
         self._instruction = self.task.reset(model, self.data, self.np_random)
+        if self.randomizer is not None:
+            self.randomizer.apply(model, self.np_random)
         mujoco.mj_forward(model, self.data)
         self._steps = 0
         return self._observation(), {"instruction": self._instruction, **self.task.info()}

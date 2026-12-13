@@ -11,7 +11,7 @@ the box") in LeRobot format, for training a Vision-Language-Action (VLA) model.
 | 3. Inverse-kinematics controller | ✅ |
 | 4. Scripted expert | ✅ |
 | 5. LeRobot dataset writer | ✅ |
-| 6. Generation CLI + domain randomisation | ⏳ |
+| 6. Generation CLI + domain randomisation | ✅ |
 | 7. VLA training and evaluation | ⏳ |
 
 ## Setup
@@ -40,6 +40,7 @@ The Franka Panda model is fetched from
 - Headless rendering (tests, data generation): `MUJOCO_GL=egl`.
 - Interactive viewer on a Wayland desktop: prefix with `PYGLFW_LIBRARY_VARIANT=x11`, otherwise it
   segfaults.
+- Reading datasets (LeRobot's `torchcodec` decoder) needs system FFmpeg: `sudo apt install ffmpeg`.
 
 ## Quickstart
 
@@ -61,6 +62,7 @@ make viewer SEED=3       # interactive viewer on a randomised episode
 make viewer-panda        # the bare Panda arm
 make snapshot SEED=3     # save the front + wrist camera images to outputs/snapshot_3.png
 make demo SEED=3         # watch the scripted expert do the task: outputs/demo_3.mp4
+make generate EPISODES=500   # record a LeRobot dataset into data/pick_place (needs setup-vla)
 ```
 
 ## The robot
@@ -131,6 +133,7 @@ pydoclint checks that every parameter and return value is documented.
 | `src/clumsy/` | The package. See [src/clumsy/README.md](src/clumsy/README.md) for a code map. |
 | `src/clumsy/control/` | IK controller. See [src/clumsy/control/README.md](src/clumsy/control/README.md). |
 | `src/clumsy/experts/` | Scripted expert. See [src/clumsy/experts/README.md](src/clumsy/experts/README.md). |
-| `src/clumsy/data/` | Dataset recording. See [src/clumsy/data/README.md](src/clumsy/data/README.md). |
+| `src/clumsy/data/` | Dataset recording and `make generate`. See [src/clumsy/data/README.md](src/clumsy/data/README.md). |
+| `src/clumsy/randomization/` | Visual randomisation and action noise. See [src/clumsy/randomization/README.md](src/clumsy/randomization/README.md). |
 | `configs/` | YAML configurations (`pick_place.yaml`) |
 | `tests/` | pytest suite |

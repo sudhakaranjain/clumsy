@@ -72,15 +72,24 @@ class LeRobotDatasetWriter(DatasetWriter):
     :ivar features: The LeRobot feature specification of one frame.
     """
 
-    def __init__(self, env: ClumsyEnv, root: str | Path, config: DatasetConfig) -> None:
+    def __init__(
+        self,
+        env: ClumsyEnv,
+        root: str | Path,
+        config: DatasetConfig,
+        parallel_encoding: bool = True,
+    ) -> None:
         """
         Create an empty dataset.
 
         :param env: The environment being recorded; defines cameras, fps and shapes.
         :param root: Directory for the new dataset; must not exist yet.
         :param config: Dataset name and video settings.
+        :param parallel_encoding: Encode an episode's camera videos in parallel helper
+            processes; turn off when several writers already run in parallel.
         """
         self.root = Path(root)
+        self._parallel_encoding = parallel_encoding
         self.features = features_for(env, config.use_videos)
         self._dataset = LeRobotDataset.create(
             repo_id=config.repo_id,
@@ -113,7 +122,7 @@ class LeRobotDatasetWriter(DatasetWriter):
 
     def save_episode(self) -> None:
         """Write the buffered frames as a new episode (encodes its videos)."""
-        self._dataset.save_episode()
+        self._dataset.save_episode(parallel_encoding=self._parallel_encoding)
         self._buffered = 0
 
     def discard_episode(self) -> None:

@@ -87,7 +87,7 @@ def recording(config: ClumsyConfig, tmp_path_factory: pytest.TempPathFactory) ->
 
 
 def load(recording: Recording, config: ClumsyConfig) -> LeRobotDataset:
-    return LeRobotDataset(config.dataset.repo_id, root=recording.root, video_backend="pyav")
+    return LeRobotDataset(config.dataset.repo_id, root=recording.root)
 
 
 def test_features_match_env(env: ClumsyEnv) -> None:

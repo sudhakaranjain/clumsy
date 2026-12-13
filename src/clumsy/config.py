@@ -212,6 +212,48 @@ class DatasetConfig:
 
 
 @dataclass(frozen=True)
+class RandomizationConfig:
+    """
+    Per-episode visual randomisation of the scene (domain randomisation).
+
+    :ivar enabled: Randomise the scene on every reset; off keeps the nominal look.
+    :ivar light_scale: Range of the factor applied to the key light's brightness.
+    :ivar light_tilt: Largest tilt (rad) of the key light's direction away from nominal.
+    :ivar headlight_ambient: Range of the headlight's ambient level.
+    :ivar surface_max_saturation: Largest HSV saturation of the table and floor colours; kept
+        low so a surface never resembles a coloured cube.
+    :ivar surface_value: Range of the HSV value (brightness) of the table and floor colours.
+    :ivar camera_pos_jitter: Largest offset (m) of the front camera along each axis.
+    :ivar camera_target_jitter: Largest offset (m) of the front camera's aim point per axis.
+    """
+
+    enabled: bool = False
+    light_scale: tuple[float, float] = (0.6, 1.4)
+    light_tilt: float = 0.4
+    headlight_ambient: tuple[float, float] = (0.2, 0.4)
+    surface_max_saturation: float = 0.3
+    surface_value: tuple[float, float] = (0.3, 0.8)
+    camera_pos_jitter: float = 0.03
+    camera_target_jitter: float = 0.03
+
+
+@dataclass(frozen=True)
+class ActionNoiseConfig:
+    """
+    Noise added to the executed arm actions while recording (DART-style).
+
+    :ivar max_std: Each episode draws its noise level uniformly from ``[0, max_std]`` (rad).
+    :ivar hold_steps: Control steps each noise sample is held before a new one is drawn.
+    :ivar active_fraction: Probability that a hold window is perturbed; the other windows
+        are clean, so the arm gets back on course and the expert can reach its waypoints.
+    """
+
+    max_std: float = 0.03
+    hold_steps: int = 5
+    active_fraction: float = 0.3
+
+
+@dataclass(frozen=True)
 class ClumsyConfig:
     """
     Top-level configuration bundle.
@@ -222,6 +264,8 @@ class ClumsyConfig:
     :ivar ik: Inverse-kinematics solver configuration.
     :ivar expert: Scripted expert configuration.
     :ivar dataset: Dataset storage configuration.
+    :ivar randomization: Visual domain randomisation configuration.
+    :ivar noise: Recording-time action noise configuration.
     """
 
     sim: SimConfig = field(default_factory=SimConfig)
@@ -230,6 +274,8 @@ class ClumsyConfig:
     ik: IKConfig = field(default_factory=IKConfig)
     expert: ExpertConfig = field(default_factory=ExpertConfig)
     dataset: DatasetConfig = field(default_factory=DatasetConfig)
+    randomization: RandomizationConfig = field(default_factory=RandomizationConfig)
+    noise: ActionNoiseConfig = field(default_factory=ActionNoiseConfig)
 
 
 def _scene_from_dict(data: dict[str, Any]) -> SceneConfig:
@@ -275,6 +321,18 @@ def _task_from_dict(data: dict[str, Any]) -> TaskConfig:
     return TaskConfig(**kwargs)
 
 
+def _randomization_from_dict(data: dict[str, Any]) -> RandomizationConfig:
+    """
+    Build a :class:`RandomizationConfig` from a YAML mapping; YAML lists become tuples.
+
+    :param data: Mapping of :class:`RandomizationConfig` field names to values.
+
+    :returns: The randomisation configuration.
+    """
+    kwargs: dict[str, Any] = {k: tuple(v) if isinstance(v, list) else v for k, v in data.items()}
+    return RandomizationConfig(**kwargs)
+
+
 def load_config(path: str | Path) -> ClumsyConfig:
     """
     Load a :class:`ClumsyConfig` from a YAML file.
@@ -283,7 +341,7 @@ def load_config(path: str | Path) -> ClumsyConfig:
     make the dataclass constructor raise ``TypeError``.
 
     :param path: Path to a YAML file with optional ``sim``, ``scene``, ``task``, ``ik``,
-        ``expert`` and ``dataset`` sections.
+        ``expert``, ``dataset``, ``randomization`` and ``noise`` sections.
 
     :returns: The parsed configuration.
     """
@@ -296,4 +354,6 @@ def load_config(path: str | Path) -> ClumsyConfig:
         ik=IKConfig(**data.get("ik", {})),
         expert=ExpertConfig(**data.get("expert", {})),
         dataset=DatasetConfig(**data.get("dataset", {})),
+        randomization=_randomization_from_dict(data.get("randomization", {})),
+        noise=ActionNoiseConfig(**data.get("noise", {})),
     )

@@ -3,6 +3,9 @@
 
 CONFIG     ?= configs/pick_place.yaml
 SEED       ?= 0
+EPISODES   ?= 100
+WORKERS    ?= 3
+OUT        ?= data/pick_place
 MUJOCO_GL  ?= egl
 export MUJOCO_GL
 
@@ -69,14 +72,15 @@ endef
 export DEMO_PY
 
 .PHONY: help setup setup-vla stubs test test-fast cov lint check \
-        viewer viewer-panda snapshot demo clean clean-all
+        viewer viewer-panda snapshot demo generate clean clean-all
 
 ##@ Help
 help: ## Show this list of commands
 	@awk 'BEGIN {FS = ":.*## "} \
 		/^##@/ {printf "\n\033[1m%s\033[0m\n", substr($$0, 5)} \
 		/^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-13s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
-	@printf "\nVariables: CONFIG=%s SEED=%s\n" "$(CONFIG)" "$(SEED)"
+	@printf "\nVariables: CONFIG=%s SEED=%s EPISODES=%s WORKERS=%s OUT=%s\n" \
+		"$(CONFIG)" "$(SEED)" "$(EPISODES)" "$(WORKERS)" "$(OUT)"
 
 ##@ Setup
 setup: ## Create the venv with core + dev deps, git hooks (commit, push, checkout) and stubs
@@ -122,6 +126,11 @@ snapshot: ## Save front + wrist images of a reset to outputs/snapshot_SEED.png
 
 demo: ## Run the scripted expert for one episode; video to outputs/demo_SEED.mp4
 	uv run python -c "$$DEMO_PY"
+
+##@ Data
+generate: ## Record EPISODES expert demos into a new LeRobot dataset at OUT (WORKERS processes)
+	uv run python -m clumsy.data.generate --out $(OUT) --episodes $(EPISODES) \
+		--workers $(WORKERS) --config $(CONFIG)
 
 ##@ Housekeeping
 clean: ## Remove caches and coverage output

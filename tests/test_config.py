@@ -3,11 +3,13 @@ from pathlib import Path
 import pytest
 
 from clumsy.config import (
+    ActionNoiseConfig,
     CameraConfig,
     DatasetConfig,
     ExpertConfig,
     IKConfig,
     NamedColor,
+    RandomizationConfig,
     SceneConfig,
     SimConfig,
     TaskConfig,
@@ -79,3 +81,16 @@ def test_unknown_expert_key_raises(tmp_path: Path) -> None:
     path.write_text("expert:\n  not_a_field: 1\n")
     with pytest.raises(TypeError):
         load_config(path)
+
+
+def test_randomization_and_noise_sections_load() -> None:
+    cfg = load_config(REPO_ROOT / "configs" / "pick_place.yaml")
+    assert cfg.randomization == RandomizationConfig(enabled=True)
+    assert isinstance(cfg.randomization.light_scale, tuple)
+    assert cfg.noise == ActionNoiseConfig()
+
+
+def test_randomization_is_off_without_the_section(tmp_path: Path) -> None:
+    path = tmp_path / "cfg.yaml"
+    path.write_text("sim:\n  control_hz: 20.0\n")
+    assert not load_config(path).randomization.enabled
