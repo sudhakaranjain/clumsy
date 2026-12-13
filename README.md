@@ -14,6 +14,13 @@ the box") in LeRobot format, for training a Vision-Language-Action (VLA) model.
 | 6. Generation CLI + domain randomisation | ✅ |
 | 7. VLA training and evaluation | ⏳ |
 
+## Demo: scripted Panda expert
+
+<div align="center">
+  <img src="./.media/readme/pick_place_demo.webp" width="640px"
+       alt="Scripted Panda expert placing the instructed cube in the box, four randomised scenes">
+</div>
+
 ## Setup
 
 ```bash
@@ -62,6 +69,7 @@ make viewer SEED=3       # interactive viewer on a randomised episode
 make viewer-panda        # the bare Panda arm
 make snapshot SEED=3     # save the front + wrist camera images to outputs/snapshot_3.png
 make demo SEED=3         # watch the scripted expert do the task: outputs/demo_3.mp4
+make readme-video        # re-render the clip above (.media/readme/pick_place_demo.webp)
 make generate EPISODES=500   # record a LeRobot dataset into data/pick_place (needs setup-vla)
 ```
 
@@ -136,4 +144,5 @@ pydoclint checks that every parameter and return value is documented.
 | `src/clumsy/data/` | Dataset recording and `make generate`. See [src/clumsy/data/README.md](src/clumsy/data/README.md). |
 | `src/clumsy/randomization/` | Visual randomisation and action noise. See [src/clumsy/randomization/README.md](src/clumsy/randomization/README.md). |
 | `configs/` | YAML configurations (`pick_place.yaml`) |
+| `scripts/` | Command-line scripts behind `make viewer`, `snapshot`, `demo`, `readme-video` (each takes `--help`) |
 | `tests/` | pytest suite |

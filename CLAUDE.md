@@ -47,7 +47,8 @@ def set_arm_targets(self, qpos: NDArray[np.float64]) -> None:
 - Don't add comments that narrate a change or restate the code. Comment only non-obvious reasoning.
 
 ### Tests
-- Every new module ships with pytest tests in `tests/`.
+- Every new module in `src/clumsy/` ships with pytest tests in `tests/`.
+- Scripts in `scripts/` (thin command-line wrappers called by the Makefile) get no tests.
 - Mark long-running tests with `@pytest.mark.slow`.
 
 ### Tooling

@@ -9,70 +9,10 @@ OUT        ?= data/pick_place
 MUJOCO_GL  ?= egl
 export MUJOCO_GL
 
-# The interactive viewer needs GLFW (not EGL) and crashes under GLFW's Wayland backend.
-VIEWER_ENV := env -u MUJOCO_GL PYGLFW_LIBRARY_VARIANT=x11
-
 .DEFAULT_GOAL := help
 
-# Builds the scene without ClumsyEnv's offscreen renderers, which would mix EGL and GLFW contexts.
-define VIEWER_PY
-import mujoco, mujoco.viewer, numpy as np
-from clumsy.config import load_config
-from clumsy.sim import PandaRobot, SceneBuilder
-from clumsy.tasks import PickPlaceTask
-cfg = load_config("$(CONFIG)")
-scene = SceneBuilder(cfg.scene, cfg.sim).build()
-data = mujoco.MjData(scene.model)
-PandaRobot(scene.model, data).reset_home()
-task = PickPlaceTask(scene, cfg.task)
-print(task.reset(scene.model, data, np.random.default_rng($(SEED))))
-mujoco.mj_forward(scene.model, data)
-mujoco.viewer.launch(scene.model, data)
-endef
-export VIEWER_PY
-
-define SNAPSHOT_PY
-import numpy as np, imageio.v3 as iio
-from pathlib import Path
-from clumsy.config import load_config
-from clumsy.envs import ClumsyEnv
-env = ClumsyEnv(load_config("$(CONFIG)"))
-obs, info = env.reset(seed=$(SEED))
-env.close()
-out = Path("outputs/snapshot_$(SEED).png")
-out.parent.mkdir(parents=True, exist_ok=True)
-iio.imwrite(out, np.concatenate(list(obs["images"].values()), axis=1))
-print(f"{out}: {info['instruction']}")
-endef
-export SNAPSHOT_PY
-
-define DEMO_PY
-import numpy as np, imageio.v3 as iio
-from pathlib import Path
-from clumsy.config import load_config
-from clumsy.envs import ClumsyEnv
-from clumsy.experts import PickPlaceExpert
-cfg = load_config("$(CONFIG)")
-env = ClumsyEnv(cfg)
-expert = PickPlaceExpert(env, cfg.expert)
-obs, info = env.reset(seed=$(SEED))
-expert.reset()
-frames = [np.concatenate(list(obs["images"].values()), axis=1)]
-for step in range(1, env.max_episode_steps + 1):
-    obs, _, terminated, truncated, step_info = env.step(expert.act())
-    frames.append(np.concatenate(list(obs["images"].values()), axis=1))
-    if terminated or truncated:
-        break
-env.close()
-out = Path("outputs/demo_$(SEED).mp4")
-out.parent.mkdir(parents=True, exist_ok=True)
-iio.imwrite(out, np.stack(frames), fps=cfg.sim.control_hz)
-print(f"{out}: {info['instruction']} | success={step_info['is_success']} after {step} steps")
-endef
-export DEMO_PY
-
 .PHONY: help setup setup-vla stubs test test-fast cov lint check \
-        viewer viewer-panda snapshot demo generate clean clean-all
+        viewer viewer-panda snapshot demo readme-video generate clean clean-all
 
 ##@ Help
 help: ## Show this list of commands
@@ -114,18 +54,19 @@ check: lint test ## Lint + full tests; run before committing
 
 ##@ Simulation
 viewer: ## Open the workcell in the interactive viewer (CONFIG, SEED)
-	$(VIEWER_ENV) uv run python -c "$$VIEWER_PY"
+	uv run python scripts/viewer.py --seed $(SEED) --config $(CONFIG)
 
 viewer-panda: ## Open the bare Menagerie Panda in the interactive viewer
-	$(VIEWER_ENV) uv run python -m mujoco.viewer --mjcf "$$(uv run python -c \
-		'from pathlib import Path; from robot_descriptions import panda_mj_description as d; \
-		print(Path(d.MJCF_PATH).with_name("scene.xml"))')"
+	uv run python scripts/viewer_panda.py
 
 snapshot: ## Save front + wrist images of a reset to outputs/snapshot_SEED.png
-	uv run python -c "$$SNAPSHOT_PY"
+	uv run python scripts/snapshot.py --seed $(SEED) --config $(CONFIG)
 
 demo: ## Run the scripted expert for one episode; video to outputs/demo_SEED.mp4
-	uv run python -c "$$DEMO_PY"
+	uv run python scripts/demo.py --seed $(SEED) --config $(CONFIG)
+
+readme-video: ## Render the README demo clip (2x2 episodes) to .media/readme/pick_place_demo.webp
+	uv run python scripts/readme_video.py --config $(CONFIG)
 
 ##@ Data
 generate: ## Record EPISODES expert demos into a new LeRobot dataset at OUT (WORKERS processes)
