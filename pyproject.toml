@@ -16,7 +16,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-vla = ["lerobot", "torch", "torchvision"]
+vla = ["lerobot", "transformers>=4.57.1,<5", "sentencepiece", "tensorboard"]
+# Pick exactly one torch build alongside `vla`: `cpu` on the laptop, `cu128` on the GPU machine.
+cpu = ["torch", "torchvision"]
+cu128 = ["torch", "torchvision"]
 
 [dependency-groups]
 dev = [
@@ -25,16 +28,31 @@ dev = [
     "pre-commit>=3.7",
 ]
 
-# No NVIDIA GPU on the dev machine: take torch from PyTorch's CPU-only index (~200 MB instead of
-# several GB of CUDA libraries). uv applies sources only to direct dependencies, hence torch and
-# torchvision are listed in the vla extra.
+# The laptop has no NVIDIA GPU, so the `cpu` extra takes torch from PyTorch's CPU-only index
+# (~200 MB instead of several GB of CUDA libraries). The `cu128` extra takes the CUDA 12.8 build,
+# the oldest that supports Blackwell GPUs (RTX 50xx). uv applies sources only to direct
+# dependencies, hence torch and torchvision are listed in both extras.
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "cu128" }]]
+
 [tool.uv.sources]
-torch = [{ index = "pytorch-cpu" }]
-torchvision = [{ index = "pytorch-cpu" }]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu128", extra = "cu128" },
+]
+torchvision = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu128", extra = "cu128" },
+]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
 explicit = true
 
 [build-system]
@@ -75,7 +93,13 @@ mypy_path = "src"
 strict = true
 ignore_missing_imports = true
 
+# The pre-commit mypy environment has no torch (several GB), so nn.Module is Any there.
+[[tool.mypy.overrides]]
+module = ["clumsy.policies.*", "clumsy.training.*"]
+disallow_subclassing_any = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: long-running tests (deselect with -m 'not slow')"]
-addopts = "-ra"
+# importlib: test files mirror src/clumsy, so basenames repeat (e.g. tasks/ and experts/).
+addopts = "-ra --import-mode=importlib"

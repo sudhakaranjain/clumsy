@@ -12,7 +12,8 @@ export MUJOCO_GL
 .DEFAULT_GOAL := help
 
 .PHONY: help setup setup-vla stubs test test-fast cov lint check \
-        viewer viewer-panda snapshot demo readme-video generate clean clean-all
+        viewer viewer-panda snapshot demo readme-video generate train-smoke tensorboard \
+        clean clean-all
 
 ##@ Help
 help: ## Show this list of commands
@@ -34,8 +35,8 @@ stubs: ## Generate MuJoCo type stubs into typings/ for editor autocompletion
 	rm -rf typings/mujoco
 	uv run --with pybind11-stubgen==2.5.5 pybind11-stubgen mujoco -o typings --ignore-all-errors
 
-setup-vla: ## Add LeRobot / torch for dataset writing and VLA training
-	uv sync --extra vla
+setup-vla: ## Add LeRobot, transformers and CPU torch for dataset writing and VLA training
+	uv sync --extra vla --extra cpu
 
 ##@ Quality
 test: ## Run the full test suite
@@ -72,6 +73,15 @@ readme-video: ## Render the README demo clip (2x2 episodes) to .media/readme/pic
 generate: ## Record EPISODES expert demos into a new LeRobot dataset at OUT (WORKERS processes)
 	uv run python -m clumsy.data.generate --out $(OUT) --episodes $(EPISODES) \
 		--workers $(WORKERS) --config $(CONFIG)
+
+##@ Training
+train-smoke: ## Train a tiny random pi0.5 for 20 CPU steps on OUT (outputs/train/smoke)
+	rm -rf outputs/train/smoke
+	uv run python scripts/train_pi05.py --data $(OUT) --out outputs/train/smoke --tiny \
+		--steps 20 --num-workers 2 --device cpu
+
+tensorboard: ## Serve TensorBoard for the runs in outputs/train
+	uv run tensorboard --logdir outputs/train
 
 ##@ Housekeeping
 clean: ## Remove caches and coverage output

@@ -10,7 +10,8 @@ The phase plan is built step by step; finish and verify one step before starting
 make help                            # all Makefile shortcuts (setup, test, lint, check, viewer, ...)
 make check                           # lint + full tests
 uv sync                              # core + dev deps (Python 3.12)
-uv sync --extra vla                  # LeRobot + CPU-only torch (dataset tests skip without it)
+uv sync --extra vla --extra cpu      # LeRobot, transformers, CPU-only torch (vla tests skip without it)
+uv sync --extra vla --extra cu128    # same on a CUDA machine (cpu and cu128 are mutually exclusive)
 uv run pytest -m "not slow"          # fast tests
 uv run pytest                        # full suite
 uv run pre-commit run --all-files    # file checks, uv-lock, ruff, ruff-format, pydoclint, mypy
@@ -42,7 +43,9 @@ def set_arm_targets(self, qpos: NDArray[np.float64]) -> None:
 ### Code
 - Object-oriented design with ABCs at extension points (tasks, experts, controllers, dataset writers, policies).
 - Full type hints; mypy strict must pass.
-- Configuration via frozen dataclasses in `clumsy.config`, loaded from YAML in `configs/`.
+- Configuration via frozen dataclasses loaded from YAML. Simulation and data settings live in
+  `clumsy.config` with YAML in `configs/`; other packages keep theirs in their own `config.py`, with
+  YAML in that package's `configs/` folder (e.g. `clumsy/training/configs/`).
 - All randomness flows through a seeded `np.random.Generator`.
 - Don't add comments that narrate a change or restate the code. Comment only non-obvious reasoning.
 

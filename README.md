@@ -25,15 +25,18 @@ the box") in LeRobot format, for training a Vision-Language-Action (VLA) model.
 
 ```bash
 make setup               # Python 3.12 venv with core + dev deps, git hooks, MuJoCo stubs
-make setup-vla           # add LeRobot + CPU-only torch (dataset writing, VLA models, their tests)
+make setup-vla           # add LeRobot, transformers + CPU-only torch (datasets, pi0.5, their tests)
 make stubs               # regenerate MuJoCo type stubs (after upgrading mujoco)
 make help                # list every command
 ```
 
+On a CUDA machine use `uv sync --extra vla --extra cu128` instead (CUDA 12.8 torch, which RTX 50xx
+GPUs need); the `cpu` and `cu128` extras are mutually exclusive.
+
 Add packages with `uv add <pkg>`. If you edit `pyproject.toml` by hand, `uv sync` re-locks; the
 uv-lock pre-commit hook catches a forgotten lock at commit time.
 
-Without `make`, use `uv sync [--extra vla]` and
+Without `make`, use `uv sync [--extra vla --extra cpu]` and
 `uv run pre-commit install --hook-type pre-commit --hook-type pre-push --hook-type post-checkout`.
 
 The Franka Panda model is fetched from
@@ -67,6 +70,7 @@ make snapshot SEED=3     # save the front + wrist camera images to outputs/snaps
 make demo SEED=3         # watch the scripted expert do the task: outputs/demo_3.mp4
 make readme-video        # re-render the clip above (.media/readme/pick_place_demo.webp)
 make generate EPISODES=500   # record a LeRobot dataset into data/pick_place (needs setup-vla)
+make train-smoke         # train a tiny random pi0.5 for 20 CPU steps on that dataset
 ```
 
 ## The robot
@@ -124,8 +128,8 @@ make lint         # file checks, uv-lock, ruff, ruff-format, pydoclint, mypy (vi
 make check        # lint + full tests: run before committing
 ```
 
-The LeRobot dataset tests (`tests/test_dataset.py`) are skipped unless `make setup-vla` has been
-run.
+The LeRobot dataset and pi0.5 tests are skipped unless `make setup-vla` has been run.
+`tests/test_pi05_parity.py` also needs a reference file from the GPU machine.
 
 Docstrings use the Sphinx (reST) format (`:param x:`, `:returns:`, `:raises Err:`, `:ivar attr:`).
 pydoclint checks that every parameter and return value is documented.
@@ -139,6 +143,19 @@ pydoclint checks that every parameter and return value is documented.
 | `src/clumsy/experts/` | Scripted expert. See [src/clumsy/experts/README.md](src/clumsy/experts/README.md). |
 | `src/clumsy/data/` | Dataset recording and `make generate`. See [src/clumsy/data/README.md](src/clumsy/data/README.md). |
 | `src/clumsy/randomization/` | Visual randomisation and action noise. See [src/clumsy/randomization/README.md](src/clumsy/randomization/README.md). |
-| `configs/` | YAML configurations (`pick_place.yaml`) |
-| `scripts/` | Command-line scripts behind `make viewer`, `snapshot`, `demo`, `readme-video` (each takes `--help`) |
+| `src/clumsy/policies/` | Trainable policies: our pi0.5 model. See [src/clumsy/policies/pi05/README.md](src/clumsy/policies/pi05/README.md). |
+| `src/clumsy/training/` | Training loop, configs, checkpoints. See [src/clumsy/training/README.md](src/clumsy/training/README.md). |
+| `configs/` | Simulation and data YAML (`pick_place.yaml`); training YAML lives in `src/clumsy/training/configs/` |
+| `scripts/` | Command-line scripts behind `make viewer`, `snapshot`, `demo`, `readme-video`, `train-smoke` (each takes `--help`), plus `pi05_reference.py` |
 | `tests/` | pytest suite |
+
+## Tech stack
+
+- Python 3.12
+- uv
+- MuJoCo
+- Gymnasium
+- LeRobot
+- PyTorch
+- Hugging Face `transformers`
+- TensorBoard

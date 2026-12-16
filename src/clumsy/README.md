@@ -65,6 +65,16 @@ record_episode(env, expert, writer, seed) ─► per step writer.add_frame(obs, 
   by `ClumsyEnv.reset()` when `randomization.enabled`.
 - `ActionNoise`: DART-style held, bursty noise on the executed joint targets while recording.
 
+**`policies/`**: trainable policies (needs the `vla` extra).
+- `Policy` (ABC): `compute_loss(batch)` for the trainer.
+- `pi05/`: our pi0.5 (`Pi05Policy`), built from stock Hugging Face SigLIP and Gemma modules,
+  loading `lerobot/pi05_base` with `load_pi05_base`; plus its tokeniser and normaliser. See
+  [policies/pi05/README.md](policies/pi05/README.md).
+
+**`training/`**: fine-tuning (needs the `vla` extra). See [training/README.md](training/README.md).
+- `Trainer`: AdamW, warm-up + cosine schedule, TensorBoard, checkpoints of the trained weights.
+- `data.py`: LeRobot as the dataset reader, plus the pi0.5 collator.
+
 ## Conventions
 
 - **Units and frame:** metres, radians, seconds. World origin on the floor below the robot base;

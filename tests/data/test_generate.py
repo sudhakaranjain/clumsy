@@ -6,7 +6,7 @@ pytest.importorskip("lerobot", reason="needs the vla extra: make setup-vla")
 
 from clumsy.data.generate import GenerateArgs, generate, split_episodes  # noqa: E402
 
-CONFIG = Path(__file__).resolve().parents[1] / "configs" / "pick_place.yaml"
+CONFIG = Path(__file__).resolve().parents[2] / "configs" / "pick_place.yaml"
 
 
 @pytest.mark.parametrize(
