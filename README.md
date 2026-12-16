@@ -7,9 +7,6 @@ Vision-Language-Action (VLA) policies trained on them. Each robot is an optional
 | --- | --- | --- |
 | [Clumsy](src/malibu_lab/robots/clumsy/README.md) | DUM-E inspired Franka Panda arm in a MuJoCo pick-and-place workcell | [⏳ 6/7 steps](src/malibu_lab/robots/clumsy/README.md#status) |
 
-Shared across robots: the pi0.5 policy ([`policies/`](src/malibu_lab/policies/pi05/README.md)) and
-its training loop ([`training/`](src/malibu_lab/training/README.md)), in the `vla` extra.
-
 Each robot's README covers its status, a demo and a quickstart.
 
 ## Setup
