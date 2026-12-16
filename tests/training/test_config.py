@@ -1,8 +1,8 @@
 import pytest
 
-pytest.importorskip("torch", reason="needs the vla extra: make setup-vla")
+pytest.importorskip("torch", reason="needs the vla extra (make setup)")
 
-from clumsy.training import DEFAULT_TRAIN_CONFIG, TrainConfig, load_train_config  # noqa: E402
+from malibu_lab.training import DEFAULT_TRAIN_CONFIG, TrainConfig, load_train_config  # noqa: E402
 
 
 def test_default_yaml_matches_dataclass_defaults() -> None:

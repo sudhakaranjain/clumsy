@@ -1,7 +1,10 @@
-# Common commands for Clumsy. Run `make` or `make help` to list them.
+# Common commands for malibu-lab. Run `make` or `make help` to list them.
 # Variables can be overridden per call, e.g. `make snapshot SEED=3`.
 
-CONFIG     ?= configs/pick_place.yaml
+# Optional extras to install. `uv sync` removes any extra not listed, so this is the full set:
+# e.g. `make setup EXTRAS="vla cu128"` on a GPU training machine (no simulator).
+EXTRAS     ?= clumsy vla cpu
+CONFIG     ?= src/malibu_lab/robots/clumsy/configs/pick_place.yaml
 SEED       ?= 0
 EPISODES   ?= 100
 WORKERS    ?= 3
@@ -11,7 +14,7 @@ export MUJOCO_GL
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup setup-vla stubs test test-fast cov lint check \
+.PHONY: help setup sync stubs test test-fast cov lint check \
         viewer viewer-panda snapshot demo readme-video generate train-smoke tensorboard \
         clean clean-all
 
@@ -20,23 +23,22 @@ help: ## Show this list of commands
 	@awk 'BEGIN {FS = ":.*## "} \
 		/^##@/ {printf "\n\033[1m%s\033[0m\n", substr($$0, 5)} \
 		/^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-13s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
-	@printf "\nVariables: CONFIG=%s SEED=%s EPISODES=%s WORKERS=%s OUT=%s\n" \
-		"$(CONFIG)" "$(SEED)" "$(EPISODES)" "$(WORKERS)" "$(OUT)"
+	@printf "\nVariables: EXTRAS=\"%s\" CONFIG=%s SEED=%s EPISODES=%s WORKERS=%s OUT=%s\n" \
+		"$(EXTRAS)" "$(CONFIG)" "$(SEED)" "$(EPISODES)" "$(WORKERS)" "$(OUT)"
 
 ##@ Setup
-setup: ## Create the venv with core + dev deps, git hooks (commit, push, checkout) and stubs
-	uv sync
+setup: sync ## Install core + dev deps and EXTRAS, git hooks (commit, push, checkout), stubs
 	uv run pre-commit install --hook-type pre-commit --hook-type pre-push --hook-type post-checkout
-	$(MAKE) stubs
+	$(if $(filter clumsy,$(EXTRAS)),$(MAKE) stubs)
+
+sync: ## Install core + dev deps and exactly the EXTRAS (removes extras not listed)
+	uv sync $(foreach e,$(EXTRAS),--extra $(e))
 
 # MuJoCo's functions live in compiled modules without type stubs, so editors (Pylance) can't see
 # them. Generated per installed MuJoCo version; rerun after upgrading it.
-stubs: ## Generate MuJoCo type stubs into typings/ for editor autocompletion
+stubs: ## Generate MuJoCo type stubs into typings/ (needs the clumsy extra)
 	rm -rf typings/mujoco
 	uv run --with pybind11-stubgen==2.5.5 pybind11-stubgen mujoco -o typings --ignore-all-errors
-
-setup-vla: ## Add LeRobot, transformers and CPU torch for dataset writing and VLA training
-	uv sync --extra vla --extra cpu
 
 ##@ Quality
 test: ## Run the full test suite
@@ -46,7 +48,7 @@ test-fast: ## Run tests, skipping ones marked slow
 	uv run pytest -m "not slow"
 
 cov: ## Run tests with a coverage report
-	uv run pytest --cov=clumsy --cov-report=term-missing
+	uv run pytest --cov=malibu_lab --cov-report=term-missing
 
 lint: ## Run file checks, uv-lock, ruff, ruff-format, pydoclint and mypy (pre-commit)
 	uv run pre-commit run --all-files
@@ -71,7 +73,7 @@ readme-video: ## Render the README demo clip (2x2 episodes) to .media/readme/pic
 
 ##@ Data
 generate: ## Record EPISODES expert demos into a new LeRobot dataset at OUT (WORKERS processes)
-	uv run python -m clumsy.data.generate --out $(OUT) --episodes $(EPISODES) \
+	uv run python -m malibu_lab.robots.clumsy.data.generate --out $(OUT) --episodes $(EPISODES) \
 		--workers $(WORKERS) --config $(CONFIG)
 
 ##@ Training

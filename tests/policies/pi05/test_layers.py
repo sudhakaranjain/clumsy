@@ -2,10 +2,10 @@ import math
 
 import pytest
 
-torch = pytest.importorskip("torch", reason="needs the vla extra: make setup-vla")
-pytest.importorskip("transformers", reason="needs the vla extra: make setup-vla")
+torch = pytest.importorskip("torch", reason="needs the vla extra (make setup)")
+pytest.importorskip("transformers", reason="needs the vla extra (make setup)")
 
-from clumsy.policies.pi05.layers import (  # noqa: E402
+from malibu_lab.policies.pi05.layers import (  # noqa: E402
     AdaRMSNorm,
     attend,
     gated_residual,

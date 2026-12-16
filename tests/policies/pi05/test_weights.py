@@ -2,14 +2,14 @@ from pathlib import Path
 
 import pytest
 
-torch = pytest.importorskip("torch", reason="needs the vla extra: make setup-vla")
-pytest.importorskip("transformers", reason="needs the vla extra: make setup-vla")
+torch = pytest.importorskip("torch", reason="needs the vla extra (make setup)")
+pytest.importorskip("transformers", reason="needs the vla extra (make setup)")
 
 from safetensors.torch import save_file  # noqa: E402
 from torch import Tensor  # noqa: E402
 
-from clumsy.policies.pi05 import Pi05Config, Pi05Policy, load_pi05_base  # noqa: E402
-from clumsy.policies.pi05.weights import SKIPPED_KEYS, TIED_KEYS  # noqa: E402
+from malibu_lab.policies.pi05 import Pi05Config, Pi05Policy, load_pi05_base  # noqa: E402
+from malibu_lab.policies.pi05.weights import SKIPPED_KEYS, TIED_KEYS  # noqa: E402
 
 CFG = Pi05Config.tiny()
 EMBED_KEY = next(iter(TIED_KEYS))

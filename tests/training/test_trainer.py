@@ -3,13 +3,13 @@ from pathlib import Path
 
 import pytest
 
-torch = pytest.importorskip("torch", reason="needs the vla extra: make setup-vla")
-pytest.importorskip("lerobot", reason="needs the vla extra: make setup-vla")
+torch = pytest.importorskip("torch", reason="needs the vla extra (make setup)")
+pytest.importorskip("lerobot", reason="needs the vla extra (make setup)")
 
 from lerobot.datasets.lerobot_dataset import LeRobotDataset  # noqa: E402
 
-from clumsy.policies.pi05 import Pi05Config, Pi05Policy  # noqa: E402
-from clumsy.training import (  # noqa: E402
+from malibu_lab.policies.pi05 import Pi05Config, Pi05Policy  # noqa: E402
+from malibu_lab.training import (  # noqa: E402
     Pi05Collator,
     TrainConfig,
     Trainer,

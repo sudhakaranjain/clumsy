@@ -15,8 +15,8 @@ import imageio.v3 as iio  # noqa: E402
 import numpy as np  # noqa: E402
 import tyro  # noqa: E402
 
-from clumsy.config import load_config  # noqa: E402
-from clumsy.envs import ClumsyEnv  # noqa: E402
+from malibu_lab.robots.clumsy.config import DEFAULT_CONFIG, load_config  # noqa: E402
+from malibu_lab.robots.clumsy.envs import ClumsyEnv  # noqa: E402
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ class Args:
     """
 
     seed: int = 0
-    config: Path = Path("configs/pick_place.yaml")
+    config: Path = DEFAULT_CONFIG
     out_dir: Path = Path("outputs")
 
 

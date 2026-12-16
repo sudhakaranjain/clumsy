@@ -5,23 +5,23 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from clumsy.config import ClumsyConfig
-from clumsy.envs import ClumsyEnv
-from clumsy.experts import PickPlaceExpert
-
 if TYPE_CHECKING:
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
-    from clumsy.policies.pi05 import Pi05Tokenizer
-    from clumsy.training import Pi05Collator
+    from malibu_lab.policies.pi05 import Pi05Tokenizer
+    from malibu_lab.training import Pi05Collator
 
 
 @pytest.fixture(scope="package")
 def dataset_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Two successful expert episodes recorded into a LeRobot dataset."""
-    pytest.importorskip("lerobot", reason="needs the vla extra: make setup-vla")
-    from clumsy.data import record_episode
-    from clumsy.data.lerobot_writer import LeRobotDatasetWriter
+    """Two successful Clumsy expert episodes recorded into a LeRobot dataset."""
+    pytest.importorskip("lerobot", reason="needs the vla extra (make setup)")
+    pytest.importorskip("mujoco", reason="records Clumsy demos: needs the clumsy extra")
+    from malibu_lab.robots.clumsy.config import ClumsyConfig
+    from malibu_lab.robots.clumsy.data import record_episode
+    from malibu_lab.robots.clumsy.data.lerobot_writer import LeRobotDatasetWriter
+    from malibu_lab.robots.clumsy.envs import ClumsyEnv
+    from malibu_lab.robots.clumsy.experts import PickPlaceExpert
 
     config = ClumsyConfig()
     root = tmp_path_factory.mktemp("training") / "pick_place"
@@ -37,16 +37,16 @@ def dataset_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture(scope="package")
 def dataset(dataset_root: Path) -> "LeRobotDataset":
-    from clumsy.policies.pi05 import Pi05Config
-    from clumsy.training import open_dataset
+    from malibu_lab.policies.pi05 import Pi05Config
+    from malibu_lab.training import open_dataset
 
     return open_dataset(dataset_root, Pi05Config.tiny().chunk_size)
 
 
 @pytest.fixture(scope="package")
 def collate(dataset: "LeRobotDataset", tiny_tokenizer: "Pi05Tokenizer") -> "Pi05Collator":
-    from clumsy.policies.pi05 import Pi05Config
-    from clumsy.training import Pi05Collator, fit_normalizer
+    from malibu_lab.policies.pi05 import Pi05Config
+    from malibu_lab.training import Pi05Collator, fit_normalizer
 
     keys = tuple(dataset.meta.camera_keys)
     return Pi05Collator(tiny_tokenizer, fit_normalizer(dataset), keys, Pi05Config.tiny())

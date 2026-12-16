@@ -1,59 +1,28 @@
 """Shared pytest fixtures."""
 
+import importlib.util
 import os
-from collections.abc import Iterator
 from typing import TYPE_CHECKING
+
+import pytest
+
+if TYPE_CHECKING:
+    from malibu_lab.policies.pi05.tokenizer import Pi05Tokenizer
 
 os.environ.setdefault("MUJOCO_GL", "egl")
 
-import mujoco  # noqa: E402
-import pytest  # noqa: E402
-
-from clumsy.config import ClumsyConfig  # noqa: E402
-from clumsy.envs import ClumsyEnv  # noqa: E402
-from clumsy.sim import PandaRobot, Scene, SceneBuilder  # noqa: E402
-
-if TYPE_CHECKING:
-    from clumsy.policies.pi05.tokenizer import Pi05Tokenizer
-
-
-@pytest.fixture(scope="session")
-def config() -> ClumsyConfig:
-    return ClumsyConfig()
-
-
-@pytest.fixture(scope="session")
-def scene(config: ClumsyConfig) -> Scene:
-    return SceneBuilder(config.scene, config.sim).build()
-
-
-@pytest.fixture
-def data(scene: Scene) -> mujoco.MjData:
-    return mujoco.MjData(scene.model)
-
-
-@pytest.fixture
-def robot(scene: Scene, data: mujoco.MjData) -> PandaRobot:
-    robot = PandaRobot(scene.model, data)
-    robot.reset_home()
-    return robot
-
-
-@pytest.fixture
-def env(config: ClumsyConfig) -> Iterator[ClumsyEnv]:
-    env = ClumsyEnv(config)
-    yield env
-    env.close()
+# Each robot is an optional extra; skip its tests when it isn't installed.
+collect_ignore = [] if importlib.util.find_spec("mujoco") else ["robots/clumsy"]
 
 
 @pytest.fixture(scope="session")
 def tiny_tokenizer(tmp_path_factory: pytest.TempPathFactory) -> "Pi05Tokenizer":
     """A SentencePiece model trained on pi0.5-style prompts, so tests never download one."""
-    pytest.importorskip("sentencepiece", reason="needs the vla extra: make setup-vla")
+    pytest.importorskip("sentencepiece", reason="needs the vla extra (make setup)")
     import numpy as np
     import sentencepiece as spm
 
-    from clumsy.policies.pi05.tokenizer import Pi05Tokenizer, build_prompt
+    from malibu_lab.policies.pi05.tokenizer import Pi05Tokenizer, build_prompt
 
     rng = np.random.default_rng(0)
     words = ["put", "place", "the", "red", "green", "blue", "yellow", "cube", "in", "box"]

@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-torch = pytest.importorskip("torch", reason="needs the vla extra: make setup-vla")
-pytest.importorskip("transformers", reason="needs the vla extra: make setup-vla")
+torch = pytest.importorskip("torch", reason="needs the vla extra (make setup)")
+pytest.importorskip("transformers", reason="needs the vla extra (make setup)")
 
-from clumsy.policies.pi05 import (  # noqa: E402
+from malibu_lab.policies.pi05 import (  # noqa: E402
     Pi05Batch,
     Pi05Config,
     Pi05Policy,

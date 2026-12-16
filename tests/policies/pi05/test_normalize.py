@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-torch = pytest.importorskip("torch", reason="needs the vla extra: make setup-vla")
+torch = pytest.importorskip("torch", reason="needs the vla extra (make setup)")
 
-from clumsy.policies.pi05.normalize import QuantileNormalizer  # noqa: E402
+from malibu_lab.policies.pi05.normalize import QuantileNormalizer  # noqa: E402
 
 
 @pytest.fixture

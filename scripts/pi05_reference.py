@@ -1,9 +1,9 @@
 r"""
 Record reference outputs of LeRobot's pi0.5 so ``tests/test_pi05_parity.py`` can compare ours.
 
-LeRobot's pi05 needs openpi's patched transformers, which conflicts with our environment, so this
-script runs in a separate throwaway venv and imports nothing from ``clumsy`` (hence argparse, not
-tyro). It needs the real weights (~15 GB RAM), so run it on the GPU machine:
+LeRobot's pi05 needs openpi's patched transformers, which conflicts with our environment, so
+this script runs in a separate throwaway venv and imports nothing from ``malibu_lab`` (hence
+argparse, not tyro). It needs the real weights (~15 GB RAM), so run it on the GPU machine:
 
     uv venv /tmp/pi05ref --python 3.12
     uv pip install --python /tmp/pi05ref/bin/python lerobot==0.4.4 transformers==4.53.2

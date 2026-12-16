@@ -3,14 +3,14 @@ from dataclasses import replace
 
 import pytest
 
-torch = pytest.importorskip("torch", reason="needs the vla extra: make setup-vla")
-pytest.importorskip("transformers", reason="needs the vla extra: make setup-vla")
+torch = pytest.importorskip("torch", reason="needs the vla extra (make setup)")
+pytest.importorskip("transformers", reason="needs the vla extra (make setup)")
 
 import torch.nn.functional as F  # noqa: E402, N812
 from torch import Tensor  # noqa: E402
 
-from clumsy.policies.pi05 import Pi05Batch, Pi05Config, Pi05Policy  # noqa: E402
-from clumsy.policies.pi05.layers import (  # noqa: E402
+from malibu_lab.policies.pi05 import Pi05Batch, Pi05Config, Pi05Policy  # noqa: E402
+from malibu_lab.policies.pi05.layers import (  # noqa: E402
     attend,
     gated_residual,
     project_qkv,

@@ -12,15 +12,15 @@ from pathlib import Path
 import torch
 import tyro
 
-from clumsy.policies.pi05 import (
+from malibu_lab.policies.pi05 import (
     Pi05Config,
     Pi05Policy,
     Pi05Tokenizer,
     download_pi05_base,
     load_pi05_base,
 )
-from clumsy.policies.pi05.weights import PI05_BASE_REPO
-from clumsy.training import (
+from malibu_lab.policies.pi05.weights import PI05_BASE_REPO
+from malibu_lab.training import (
     DEFAULT_TRAIN_CONFIG,
     Pi05Collator,
     Trainer,

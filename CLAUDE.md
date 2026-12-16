@@ -1,17 +1,19 @@
-# Clumsy
+# malibu-lab
 
-DUM-E inspired robot arm. Current phase: MuJoCo + Gymnasium simulation that generates
-language-conditioned pick-and-place demonstrations (LeRobot format) for training a VLA model.
+Simulated robots, language-conditioned demonstrations (LeRobot format) and VLA policies trained on
+them. Package `malibu_lab`: robots in `robots/` (each an optional extra), shared `policies/` and
+`training/`. Robots so far: **Clumsy** (`robots/clumsy/`, extra `clumsy`), a DUM-E inspired
+Franka Panda in a MuJoCo + Gymnasium pick-and-place workcell.
 The phase plan is built step by step; finish and verify one step before starting the next.
 
 ## Commands
 
 ```bash
 make help                            # all Makefile shortcuts (setup, test, lint, check, viewer, ...)
+make setup                           # venv with core + dev deps and EXTRAS="clumsy vla cpu", hooks, stubs
+make setup EXTRAS="vla cu128"        # GPU training machine: no simulator, CUDA torch
 make check                           # lint + full tests
-uv sync                              # core + dev deps (Python 3.12)
-uv sync --extra vla --extra cpu      # LeRobot, transformers, CPU-only torch (vla tests skip without it)
-uv sync --extra vla --extra cu128    # same on a CUDA machine (cpu and cu128 are mutually exclusive)
+uv sync --extra clumsy --extra vla --extra cpu   # what `make setup` installs (uv sync drops unlisted extras)
 uv run pytest -m "not slow"          # fast tests
 uv run pytest                        # full suite
 uv run pre-commit run --all-files    # file checks, uv-lock, ruff, ruff-format, pydoclint, mypy
@@ -43,14 +45,16 @@ def set_arm_targets(self, qpos: NDArray[np.float64]) -> None:
 ### Code
 - Object-oriented design with ABCs at extension points (tasks, experts, controllers, dataset writers, policies).
 - Full type hints; mypy strict must pass.
-- Configuration via frozen dataclasses loaded from YAML. Simulation and data settings live in
-  `clumsy.config` with YAML in `configs/`; other packages keep theirs in their own `config.py`, with
-  YAML in that package's `configs/` folder (e.g. `clumsy/training/configs/`).
+- Configuration via frozen dataclasses loaded from YAML. Each package keeps its dataclasses in its
+  `config.py` and its YAML in its `configs/` folder (e.g. `robots/clumsy/configs/pick_place.yaml`,
+  `training/configs/pi05_train.yaml`).
+- Robot-specific code lives under `robots/<name>/`; `policies/` and `training/` never import a robot.
 - All randomness flows through a seeded `np.random.Generator`.
 - Don't add comments that narrate a change or restate the code. Comment only non-obvious reasoning.
 
 ### Tests
-- Every new module in `src/clumsy/` ships with pytest tests in `tests/`.
+- Every new module in `src/malibu_lab/` ships with pytest tests in `tests/`, at the mirrored path
+  (e.g. `src/malibu_lab/robots/clumsy/sim/scene.py` → `tests/robots/clumsy/sim/test_scene.py`).
 - Scripts in `scripts/` (thin command-line wrappers called by the Makefile) get no tests.
 - Mark long-running tests with `@pytest.mark.slow`.
 

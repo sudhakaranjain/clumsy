@@ -1,10 +1,10 @@
 import numpy as np
 import pytest
 
-torch = pytest.importorskip("torch", reason="needs the vla extra: make setup-vla")
-pytest.importorskip("sentencepiece", reason="needs the vla extra: make setup-vla")
+torch = pytest.importorskip("torch", reason="needs the vla extra (make setup)")
+pytest.importorskip("sentencepiece", reason="needs the vla extra (make setup)")
 
-from clumsy.policies.pi05.tokenizer import (  # noqa: E402
+from malibu_lab.policies.pi05.tokenizer import (  # noqa: E402
     Pi05Tokenizer,
     build_prompt,
     discretize_state,

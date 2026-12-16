@@ -19,9 +19,9 @@ import mujoco.viewer  # noqa: E402
 import numpy as np  # noqa: E402
 import tyro  # noqa: E402
 
-from clumsy.config import load_config  # noqa: E402
-from clumsy.sim import PandaRobot, SceneBuilder  # noqa: E402
-from clumsy.tasks import PickPlaceTask  # noqa: E402
+from malibu_lab.robots.clumsy.config import DEFAULT_CONFIG, load_config  # noqa: E402
+from malibu_lab.robots.clumsy.sim import PandaRobot, SceneBuilder  # noqa: E402
+from malibu_lab.robots.clumsy.tasks import PickPlaceTask  # noqa: E402
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,7 @@ class Args:
     """
 
     seed: int = 0
-    config: Path = Path("configs/pick_place.yaml")
+    config: Path = DEFAULT_CONFIG
 
 
 def main(args: Args) -> None:

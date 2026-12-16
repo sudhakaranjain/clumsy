@@ -16,9 +16,9 @@ import tyro  # noqa: E402
 from numpy.typing import NDArray  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
-from clumsy.config import CameraConfig, load_config  # noqa: E402
-from clumsy.envs import ClumsyEnv  # noqa: E402
-from clumsy.experts import PickPlaceExpert  # noqa: E402
+from malibu_lab.robots.clumsy.config import DEFAULT_CONFIG, CameraConfig, load_config  # noqa: E402
+from malibu_lab.robots.clumsy.envs import ClumsyEnv  # noqa: E402
+from malibu_lab.robots.clumsy.experts import PickPlaceExpert  # noqa: E402
 
 TILE = 320
 """Side of one episode's tile in pixels; the 2x2 grid is twice this."""
@@ -38,7 +38,7 @@ class Args:
     :ivar quality: Lossy WebP quality, 0-100.
     """
 
-    config: Path = Path("configs/pick_place.yaml")
+    config: Path = DEFAULT_CONFIG
     out: Path = Path(".media/readme/pick_place_demo.webp")
     fps: int = 20
     quality: int = 70
