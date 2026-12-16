@@ -12,7 +12,7 @@ from numpy.typing import NDArray
 
 from malibu_lab.robots.clumsy.config import ClumsyConfig
 from malibu_lab.robots.clumsy.randomization import VisualRandomizer
-from malibu_lab.robots.clumsy.sim.robot import PandaRobot
+from malibu_lab.robots.clumsy.sim.robot import ClumsyRobot
 from malibu_lab.robots.clumsy.sim.scene import Scene, SceneBuilder
 from malibu_lab.robots.clumsy.tasks import PickPlaceTask
 
@@ -58,7 +58,7 @@ class ClumsyEnv(gym.Env[Observation, Action]):
 
         self.scene = SceneBuilder(self.config.scene, self.config.sim).build()
         self.data = mujoco.MjData(self.scene.model)
-        self.robot = PandaRobot(self.scene.model, self.data)
+        self.robot = ClumsyRobot(self.scene.model, self.data)
         self.task = PickPlaceTask(self.scene, self.config.task)
         self.randomizer = (
             VisualRandomizer(self.scene, self.config.randomization)
@@ -89,7 +89,7 @@ class ClumsyEnv(gym.Env[Observation, Action]):
         }
         # Unbounded: joints can slightly overshoot their limits under contact.
         state = spaces.Box(
-            -np.inf, np.inf, shape=(PandaRobot.NUM_ARM_JOINTS + 1,), dtype=np.float32
+            -np.inf, np.inf, shape=(ClumsyRobot.NUM_ARM_JOINTS + 1,), dtype=np.float32
         )
         self.observation_space = spaces.Dict({"images": spaces.Dict(images), "state": state})
 
@@ -129,7 +129,7 @@ class ClumsyEnv(gym.Env[Observation, Action]):
             ``instruction`` and ``is_success``.
         """
         act = np.clip(np.asarray(action, dtype=np.float64), self._action_low, self._action_high)
-        self.robot.set_arm_targets(act[: PandaRobot.NUM_ARM_JOINTS])
+        self.robot.set_arm_targets(act[: ClumsyRobot.NUM_ARM_JOINTS])
         self.robot.set_gripper(float(act[-1]))
         mujoco.mj_step(self.scene.model, self.data, nstep=self.config.sim.n_substeps)
         self._steps += 1

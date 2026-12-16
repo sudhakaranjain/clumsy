@@ -1,82 +1,97 @@
-# Clumsy: code map
+# Clumsy
 
-`malibu_lab.robots.clumsy` (needs the `clumsy` extra). Module docstrings hold the details. This
-page shows how the pieces fit together.
+A DUM-E inspired MuJoCo + Gymnasium simulation of a Franka Panda arm that generates
+language-conditioned pick-and-place demonstrations ("put the red cube in the box") for training a
+VLA model. Install it with the `clumsy` extra.
 
+## Status
+
+| Step | Status |
+| --- | --- |
+| 1. Scene + robot interface | ✅ |
+| 2. Task + Gymnasium environment | ✅ |
+| 3. Inverse-kinematics controller | ✅ |
+| 4. Scripted expert | ✅ |
+| 5. LeRobot dataset writer | ✅ |
+| 6. Generation CLI + domain randomisation | ✅ |
+| 7. VLA training and evaluation | ⏳ |
+
+## Demo: scripted Panda expert
+
+<div align="center">
+  <img src="../../../../.media/readme/pick_place_demo.webp" width="640px"
+       alt="Scripted Panda expert placing the instructed cube in the box, four randomised scenes">
+</div>
+
+## Setup
+
+The Franka Panda model is fetched from
+[MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) on first use (via
+`robot_descriptions`) and cached in `~/.cache/robot_descriptions/`.
+
+- Headless rendering (tests, data generation): `MUJOCO_GL=egl`.
+- Interactive viewer on a Wayland desktop: prefix with `PYGLFW_LIBRARY_VARIANT=x11`, otherwise it
+  segfaults.
+
+## Quickstart
+
+```python
+from malibu_lab.robots.clumsy.config import DEFAULT_CONFIG, load_config
+from malibu_lab.robots.clumsy.envs import ClumsyEnv
+
+env = ClumsyEnv(load_config(DEFAULT_CONFIG))
+obs, info = env.reset(seed=0)
+print(info["instruction"])  # e.g. "put the green cube in the box"
+obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+env.close()
 ```
-load_config(yaml) ─► ClumsyConfig ─► SceneBuilder.build() ─► Scene (MjModel + names)
-                                                              │
-                         ClumsyEnv ── owns ──► MjData, PandaRobot, Task, renderers
-                         reset(seed) ─► robot.reset_home() ─► task.reset(model, data, np_random)
-                         step(action) ─► robot.set_* ─► mj_step × n_substeps ─► task.is_success()
 
-DifferentialIKController(robot).solve(hand pose) ─► 7 joint targets ─► the arm part of an action
+## The robot
 
-PickPlaceExpert(env).reset() after env.reset(); then each step: env.step(expert.act())
-    (waypoints from the true cube/box poses ─► IK ─► [joint targets, gripper])
+The Franka Emika Panda is a 7-joint research arm with a two-finger parallel gripper.
 
-record_episode(env, expert, writer, seed) ─► per step writer.add_frame(obs, action, instruction)
-    ─► save_episode() if the task succeeded, else discard ─► LeRobot dataset on disk
-```
+| Term | Meaning |
+| --- | --- |
+| Link | A rigid segment of the arm. |
+| Joint | A rotating connection between two links. The Panda has 7, plus 2 sliding finger joints. |
+| DOF | Degrees of freedom: independent numbers describing the pose (7 for the arm). |
+| Joint angles (`qpos`) | One angle per joint, in radians. Together they fully determine the arm's pose. |
+| TCP / end-effector | Tool centre point: the spot between the fingertips (`panda/tcp` site). |
+| Actuator | A motor. The Panda's are *position* actuators: you set a target angle and a built-in controller drives the joint there. |
+| Forward kinematics (FK) | Joint angles → TCP pose. Unique and cheap. MuJoCo computes it every step. |
+| Inverse kinematics (IK) | Desired TCP pose → joint angles. Many or no solutions, so it's solved iteratively. |
+| Jacobian | ∂(TCP position) / ∂(joint angles), shape 3×7. Used to solve IK (`ClumsyRobot.tcp_jacobian`). |
 
-## Packages
+### Motors
 
-**`config.py`**: frozen dataclasses for all settings (`SimConfig`, `SceneConfig`, `CameraConfig`,
-`TaskConfig`, `NamedColor`, `IKConfig`, `ExpertConfig`, `DatasetConfig`,
-`RandomizationConfig`, `ActionNoiseConfig`, bundled in `ClumsyConfig`) and `load_config()` for YAML
-(`configs/pick_place.yaml`, the `DEFAULT_CONFIG`). Missing keys fall back to defaults; unknown keys raise `TypeError`.
+| Actuator | Moves | Range |
+| --- | --- | --- |
+| `actuator1` | Base: turns the whole arm left/right | −2.90 … 2.90 rad |
+| `actuator2` | Shoulder: leans the arm forward/back | −1.76 … 1.76 rad |
+| `actuator3` | Upper-arm twist | −2.90 … 2.90 rad |
+| `actuator4` | Elbow: bends the arm | −3.07 … −0.07 rad |
+| `actuator5` | Forearm twist | −2.90 … 2.90 rad |
+| `actuator6` | Wrist: tilts the hand | −0.02 … 3.75 rad |
+| `actuator7` | Hand twist: spins the gripper | −2.90 … 2.90 rad |
+| `actuator8` | Fingers (both, through a tendon) | 0 closed … 255 open (0.08 m) |
 
-**`sim/`**: the physical world.
-- `SceneBuilder` composes the workcell with `mujoco.MjSpec`: table, Panda (prefixed `panda/`),
-  cubes with free joints, an open-top container, cameras and lighting.
-- `Scene` holds the compiled model and its element names. Use `object_body_name(i)`,
-  `object_geom_name(i)` and `object_joint_name(i)` instead of hard-coding names.
-- `PandaRobot` reads arm state (joint angles, gripper width, TCP pose, Jacobian) and writes
-  actuator targets. The arm's links are gravity-compensated, as on the real Franka, so position
-  targets are tracked without sagging.
+### Actions and observations in `ClumsyEnv`
 
-**`tasks/`**: what an episode asks for.
-- `Task` (ABC) randomises the scene, returns the instruction and judges success.
-- `PickPlaceTask`: "put the {color} cube in the box". It assigns distinct colours, samples a
-  non-overlapping layout (moving the container) and picks the target.
-
-**`control/`**: from hand poses to joint angles. See [control/README.md](control/README.md).
-- `Controller` (ABC) maps a desired TCP pose to 7 joint targets.
-- `DifferentialIKController`: damped-least-squares IK with a pull toward the home posture.
-  `top_down_quat(yaw)` builds the "fingers pointing down" grasp orientation.
-
-**`envs/`**: the Gymnasium interface.
-- `ClumsyEnv` defines the action and observation spaces, steps physics at the control rate and
-  renders the cameras.
-
-**`experts/`**: scripted demonstrators. See [experts/README.md](experts/README.md).
-- `Expert` (ABC): `reset()` after `env.reset()`, then `act()` returns the next action.
-- `PickPlaceExpert`: a state machine (approach, descend, grasp, lift, transport, lower, release,
-  retreat) that reads the true cube and box poses and drives the arm through the IK controller.
-
-**`data/`**: recording demonstrations. See [data/README.md](data/README.md).
-- `DatasetWriter` (ABC): buffer frames, save or discard each episode, finalize; a context manager.
-- `LeRobotDatasetWriter` (in `data/lerobot_writer.py`, needs the `vla` extra) writes a LeRobot v3.0
-  dataset with AV1 videos.
-- `record_episode()` runs the expert for one seed and keeps the episode only if it succeeds;
-  with `noise`, the robot executes a perturbed action while the clean one is stored.
-- `generate.py`: `make generate`, parallel workers writing partial datasets that are merged.
-
-**`randomization/`**: variety for the data. See [randomization/README.md](randomization/README.md).
-- `VisualRandomizer`: per-episode lighting, table/floor colours and front-camera jitter; applied
-  by `ClumsyEnv.reset()` when `randomization.enabled`.
-- `ActionNoise`: DART-style held, bursty noise on the executed joint targets while recording.
-
-Recorded datasets feed the shared, robot-independent
-[`policies/`](../../policies/pi05/README.md) and [`training/`](../../training/README.md).
+- **Action**, `Box(8,)`: `[7 absolute joint-angle targets (rad, clipped to limits), gripper ∈ [0, 1]]`.
+  Applied at 20 Hz; each action is held for 25 physics steps of 2 ms.
+- **Observation**, `Dict`:
+  - `images`: `front` (fixed scene camera) and `wrist` (on the hand), each 256×256×3 `uint8`.
+  - `state`: 7 joint angles + gripper width in metres.
+- **Instruction**: in `info["instruction"]`. `info` from `reset` also gives the target object and
+  every object's colour.
+- **Reward / termination**: reward 1 and `terminated` when the named cube rests inside the box;
+  `truncated` after 20 s.
 
 ## Conventions
 
-- **Units and frame:** metres, radians, seconds. World origin on the floor below the robot base;
-  +x forward, +z up. Quaternions are `(w, x, y, z)`.
-- **Action:** `[7 joint targets, gripper ∈ [0, 1]]`.
-  **Observation:** `{"images": {camera: HxWx3 uint8}, "state": 7 joint angles + gripper width}`.
-  **Instruction:** in `info`.
+- **Units and frame:** metres, radians, seconds. World origin on the floor directly below the
+  robot base; +x points forward from the robot, +y to its left, +z up. The table top is at
+  z = 0.4 m. Quaternions are `(w, x, y, z)`.
 - **Randomness:** every random draw comes from a seeded `np.random.Generator`. In the env that is
   `self.np_random` (seeded by `reset(seed=...)`), passed down to `task.reset`. Never use
   `np.random.*` globals.
@@ -84,3 +99,12 @@ Recorded datasets feed the shared, robot-independent
   `ClumsyEnv` builds its own scene. Don't share a `Scene` between environments.
 - **Physics vs control rate:** 500 Hz physics (`sim.timestep`), 20 Hz actions (`sim.control_hz`);
   `SimConfig.n_substeps` connects the two.
+
+## More docs
+
+| Path | Purpose |
+| --- | --- |
+| [`control/`](control/README.md) | IK controller: hand poses to joint angles |
+| [`experts/`](experts/README.md) | Scripted pick-and-place demonstrator |
+| [`data/`](data/README.md) | Recording LeRobot datasets, `make generate` |
+| [`randomization/`](randomization/README.md) | Visual randomisation and action noise |

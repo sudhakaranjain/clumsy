@@ -7,9 +7,9 @@ from gymnasium.utils.env_checker import check_env
 
 from malibu_lab.robots.clumsy.config import ClumsyConfig
 from malibu_lab.robots.clumsy.envs import ClumsyEnv
-from malibu_lab.robots.clumsy.sim import PandaRobot
+from malibu_lab.robots.clumsy.sim import ClumsyRobot
 
-HOME_ACTION = np.append(PandaRobot.HOME_ARM_QPOS, 1.0).astype(np.float32)
+HOME_ACTION = np.append(ClumsyRobot.HOME_ARM_QPOS, 1.0).astype(np.float32)
 
 
 def test_passes_gymnasium_checker(config: ClumsyConfig) -> None:
@@ -28,8 +28,8 @@ def test_observation_matches_space(env: ClumsyEnv) -> None:
         assert image.shape == (256, 256, 3)
         assert image.dtype == np.uint8
         assert image.std() > 0
-    np.testing.assert_allclose(obs["state"][:7], PandaRobot.HOME_ARM_QPOS, atol=1e-6)
-    assert obs["state"][7] == pytest.approx(PandaRobot.GRIPPER_MAX_WIDTH, abs=1e-6)
+    np.testing.assert_allclose(obs["state"][:7], ClumsyRobot.HOME_ARM_QPOS, atol=1e-6)
+    assert obs["state"][7] == pytest.approx(ClumsyRobot.GRIPPER_MAX_WIDTH, abs=1e-6)
     assert info["target_color"] in info["instruction"]
 
 
@@ -44,7 +44,7 @@ def test_holding_home_keeps_arm_still(env: ClumsyEnv) -> None:
     env.reset(seed=0)
     for _ in range(10):
         obs, reward, terminated, truncated, info = env.step(HOME_ACTION)
-    assert np.abs(obs["state"][:7] - PandaRobot.HOME_ARM_QPOS).max() < 0.02
+    assert np.abs(obs["state"][:7] - ClumsyRobot.HOME_ARM_QPOS).max() < 0.02
     assert reward == 0.0
     assert not terminated and not truncated
     assert info["is_success"] is False
@@ -65,7 +65,7 @@ def test_out_of_range_action_is_clipped(env: ClumsyEnv) -> None:
     env.reset(seed=0)
     env.step(np.full(8, 100.0, dtype=np.float32))
     np.testing.assert_allclose(env.data.ctrl[:7], env.robot.arm_joint_limits[:, 1])
-    assert env.data.ctrl[7] == pytest.approx(PandaRobot.GRIPPER_CTRL_OPEN)
+    assert env.data.ctrl[7] == pytest.approx(ClumsyRobot.GRIPPER_CTRL_OPEN)
 
 
 def test_truncates_after_episode_length(config: ClumsyConfig) -> None:

@@ -1,7 +1,5 @@
 # `malibu_lab.robots.clumsy.control`: hand poses to joint angles
 
-Back to the [package code map](../README.md).
-
 The env's action is 7 joint angles + gripper, but tasks are described as hand poses ("10 cm above
 the red cube, fingers pointing down"). A controller translates between the two:
 

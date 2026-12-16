@@ -1,6 +1,6 @@
 # `malibu_lab.robots.clumsy.randomization`: variety for the recorded data
 
-Back to the [package code map](../README.md). Used by [`make generate`](../data/README.md).
+Used by [`make generate`](../data/README.md).
 
 A VLA trained on demonstrations from one fixed-looking scene, all following one perfect path,
 memorises that scene and that path. This package adds two kinds of variety so it learns the

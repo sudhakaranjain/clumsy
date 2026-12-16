@@ -15,9 +15,9 @@ from lerobot.datasets.lerobot_dataset import LeRobotDataset
 from malibu_lab.robots.clumsy.config import DatasetConfig
 from malibu_lab.robots.clumsy.data.base import DatasetWriter
 from malibu_lab.robots.clumsy.envs.clumsy_env import Action, ClumsyEnv, Observation
-from malibu_lab.robots.clumsy.sim.robot import PandaRobot
+from malibu_lab.robots.clumsy.sim.robot import ClumsyRobot
 
-_JOINTS = [f"joint{i}" for i in range(1, PandaRobot.NUM_ARM_JOINTS + 1)]
+_JOINTS = [f"joint{i}" for i in range(1, ClumsyRobot.NUM_ARM_JOINTS + 1)]
 STATE_NAMES = [*_JOINTS, "gripper_width"]
 ACTION_NAMES = [*_JOINTS, "gripper"]
 ROBOT_TYPE = "panda"

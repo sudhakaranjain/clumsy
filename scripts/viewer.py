@@ -20,7 +20,7 @@ import numpy as np  # noqa: E402
 import tyro  # noqa: E402
 
 from malibu_lab.robots.clumsy.config import DEFAULT_CONFIG, load_config  # noqa: E402
-from malibu_lab.robots.clumsy.sim import PandaRobot, SceneBuilder  # noqa: E402
+from malibu_lab.robots.clumsy.sim import ClumsyRobot, SceneBuilder  # noqa: E402
 from malibu_lab.robots.clumsy.tasks import PickPlaceTask  # noqa: E402
 
 
@@ -49,7 +49,7 @@ def main(args: Args) -> None:
     cfg = load_config(args.config)
     scene = SceneBuilder(cfg.scene, cfg.sim).build()
     data = mujoco.MjData(scene.model)
-    PandaRobot(scene.model, data).reset_home()
+    ClumsyRobot(scene.model, data).reset_home()
     task = PickPlaceTask(scene, cfg.task)
     print(task.reset(scene.model, data, np.random.default_rng(args.seed)))
     mujoco.mj_forward(scene.model, data)

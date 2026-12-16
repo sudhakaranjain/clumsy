@@ -1,4 +1,4 @@
-"""High-level interface to the simulated Franka Panda arm."""
+"""High-level interface to Clumsy, a simulated Franka Panda arm."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from numpy.typing import NDArray
 from malibu_lab.robots.clumsy.sim.scene import ROBOT_PREFIX, TCP_SITE
 
 
-class PandaRobot:
+class ClumsyRobot:
     """
-    Read state from and send commands to the Panda inside a compiled scene.
+    Read state from and send commands to Clumsy, a Franka Panda arm, inside a compiled scene.
 
     The Menagerie Panda uses position actuators: ``actuator1..7`` track joint
     angle targets and ``actuator8`` drives both fingers through a tendon, mapping

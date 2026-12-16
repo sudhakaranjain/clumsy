@@ -1,7 +1,5 @@
 # `malibu_lab.robots.clumsy.experts`: scripted demonstrators
 
-Back to the [package code map](../README.md).
-
 An expert solves the task by reading the **true** cube and box positions from the simulator. The
 VLA will only ever see the camera images; the expert's actions become its training labels (a
 "perfect labeller" for behaviour cloning).

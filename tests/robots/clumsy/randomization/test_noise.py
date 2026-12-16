@@ -10,9 +10,9 @@ from malibu_lab.robots.clumsy.envs import ClumsyEnv
 from malibu_lab.robots.clumsy.envs.clumsy_env import Action, Observation
 from malibu_lab.robots.clumsy.experts import PickPlaceExpert
 from malibu_lab.robots.clumsy.randomization import ActionNoise
-from malibu_lab.robots.clumsy.sim import PandaRobot
+from malibu_lab.robots.clumsy.sim import ClumsyRobot
 
-LIMITS = np.array([[-2.0, 2.0]] * PandaRobot.NUM_ARM_JOINTS)
+LIMITS = np.array([[-2.0, 2.0]] * ClumsyRobot.NUM_ARM_JOINTS)
 ACTION = np.array([0.1, -0.2, 0.3, -1.5, 0.0, 1.5, -0.7, 1.0], dtype=np.float32)
 
 

@@ -12,7 +12,7 @@ from numpy.typing import NDArray
 
 from malibu_lab.robots.clumsy.config import IKConfig
 from malibu_lab.robots.clumsy.control.base import Controller
-from malibu_lab.robots.clumsy.sim.robot import PandaRobot
+from malibu_lab.robots.clumsy.sim.robot import ClumsyRobot
 
 _HOME_TCP_ROTMAT = np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, -1.0]])
 """TCP orientation at the home pose: fingers point down, and open along world x."""
@@ -46,7 +46,7 @@ class DifferentialIKController(Controller):
     :ivar config: Solver settings.
     """
 
-    def __init__(self, robot: PandaRobot, config: IKConfig) -> None:
+    def __init__(self, robot: ClumsyRobot, config: IKConfig) -> None:
         """
         Set up the solver for a robot.
 
@@ -57,7 +57,7 @@ class DifferentialIKController(Controller):
         self._robot = robot
         self._model = robot.model
         self._scratch_data = mujoco.MjData(robot.model)
-        self._scratch = PandaRobot(robot.model, self._scratch_data)
+        self._scratch = ClumsyRobot(robot.model, self._scratch_data)
         self._lower, self._upper = robot.arm_joint_limits.T
 
     def solve(
@@ -98,9 +98,9 @@ class DifferentialIKController(Controller):
             # The projector needs the exact pseudo-inverse: with the damped psuedo-inverse,
             # J @ N != 0, the posture pull leaks into the hand, stalling the solve
             # millimetres short.
-            nullspace = np.eye(PandaRobot.NUM_ARM_JOINTS) - np.linalg.pinv(jac) @ jac
+            nullspace = np.eye(ClumsyRobot.NUM_ARM_JOINTS) - np.linalg.pinv(jac) @ jac
             step = damped_pinv @ error + nullspace @ (
-                cfg.nullspace_gain * (PandaRobot.HOME_ARM_QPOS - qpos)
+                cfg.nullspace_gain * (ClumsyRobot.HOME_ARM_QPOS - qpos)
             )
 
             largest = np.abs(step).max()

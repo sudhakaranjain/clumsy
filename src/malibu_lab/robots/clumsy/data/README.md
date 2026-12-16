@@ -1,7 +1,5 @@
 # `malibu_lab.robots.clumsy.data`: recording demonstrations
 
-Back to the [package code map](../README.md).
-
 Expert episodes are stored as a [LeRobot](https://github.com/huggingface/lerobot) dataset (format
 v3.0), which VLA trainers load directly. Writing needs the `vla` and `cpu` extras (both in `make setup`'s
 default), which bring LeRobot and a CPU-only PyTorch: LeRobot's dataset code imports torch even just

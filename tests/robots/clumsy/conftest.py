@@ -10,7 +10,7 @@ import pytest  # noqa: E402
 
 from malibu_lab.robots.clumsy.config import ClumsyConfig  # noqa: E402
 from malibu_lab.robots.clumsy.envs import ClumsyEnv  # noqa: E402
-from malibu_lab.robots.clumsy.sim import PandaRobot, Scene, SceneBuilder  # noqa: E402
+from malibu_lab.robots.clumsy.sim import ClumsyRobot, Scene, SceneBuilder  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -29,8 +29,8 @@ def data(scene: Scene) -> mujoco.MjData:
 
 
 @pytest.fixture
-def robot(scene: Scene, data: mujoco.MjData) -> PandaRobot:
-    robot = PandaRobot(scene.model, data)
+def robot(scene: Scene, data: mujoco.MjData) -> ClumsyRobot:
+    robot = ClumsyRobot(scene.model, data)
     robot.reset_home()
     return robot
 
